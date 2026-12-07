@@ -1,0 +1,3154 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Save Lancelot – Flucht vom Bio-Campus Martinsried</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #0c1219;
+      --panel-bg: #15202c;
+      --panel-border: #334b63;
+      --accent-green: #38d973;
+      --accent-red: #ff4757;
+      --accent-pink: #ff85b3;
+      --accent-gold: #ffd32a;
+      --accent-cyan: #2ed5ff;
+      --text-main: #f8fafc;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: 'Press Start 2P', monospace;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #game-shell {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      max-width: 1380px;
+      max-height: 860px;
+      display: flex;
+      flex-direction: column;
+      background: #0f1720;
+      border: 3px solid #2b3f54;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.9);
+      overflow: hidden;
+    }
+
+    /* Top Arcade HUD */
+    #hud {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      background: linear-gradient(180deg, #1d2938 0%, #111923 100%);
+      border-bottom: 3px solid #30455c;
+      z-index: 12;
+      font-size: 10px;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-box {
+      background: #0b1118;
+      border: 2px solid #2b3f54;
+      border-radius: 6px;
+      padding: 5px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .hud-label {
+      font-size: 7px;
+      color: #94a3b8;
+      letter-spacing: 0.4px;
+    }
+
+    .hud-val {
+      font-size: 11px;
+      color: #fff;
+    }
+
+    .hearts-row {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+      font-size: 13px;
+      line-height: 1;
+    }
+
+    .heart.lost {
+      opacity: 0.22;
+      filter: grayscale(1);
+    }
+
+    .bar-wrap {
+      width: 96px;
+      height: 10px;
+      background: #1e293b;
+      border: 2px solid #475569;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 100%;
+      transition: width 0.1s ease-out;
+    }
+
+    #dash-bar { background: linear-gradient(90deg, #22c55e, #4ade80); }
+    #flash-bar { background: linear-gradient(90deg, #f59e0b, #fde047); }
+
+    .fly-dots {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .fly-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #1e293b;
+      border: 2px solid #475569;
+    }
+
+    .fly-dot.active {
+      background: #38d973;
+      border-color: #bbf7d0;
+      box-shadow: 0 0 8px #38d973;
+    }
+
+    #powerup-pills {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .pu-pill {
+      font-size: 8px;
+      padding: 4px 6px;
+      border-radius: 4px;
+      background: #172331;
+      border: 2px solid #38bdf8;
+      color: #e0f2fe;
+      display: none;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .hud-controls {
+      display: flex;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 8px;
+      background: #213042;
+      color: #f8fafc;
+      border: 2px solid #476282;
+      border-radius: 6px;
+      padding: 6px 8px;
+      cursor: pointer;
+    }
+
+    .icon-btn:hover { background: #2d425b; }
+    .icon-btn.active { border-color: #38d973; color: #38d973; }
+
+    /* Main Viewport */
+    #canvas-wrap {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #9bc08b;
+    }
+
+    canvas#game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Live Campus Minimap (Top Right) */
+    #minimap-box {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: rgba(11, 17, 24, 0.88);
+      border: 3px solid #3b536e;
+      border-radius: 8px;
+      padding: 5px;
+      z-index: 10;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      pointer-events: none;
+    }
+
+    #minimap-title {
+      font-size: 7px;
+      color: #94a3b8;
+      text-align: center;
+      margin-bottom: 4px;
+    }
+
+    canvas#minimap-canvas {
+      display: block;
+      width: 195px;
+      height: 135px;
+      border-radius: 4px;
+      background: #1b2836;
+    }
+
+    /* Objective Pill (Top Left inside Canvas) */
+    #objective-box {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      background: rgba(11, 17, 24, 0.88);
+      border: 2px solid #3b536e;
+      border-left: 5px solid #ffd32a;
+      border-radius: 8px;
+      padding: 8px 12px;
+      z-index: 10;
+      pointer-events: none;
+      max-width: 340px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+    }
+
+    #objective-stage {
+      font-size: 8px;
+      color: #38bdf8;
+      margin-bottom: 5px;
+    }
+
+    #objective-text {
+      font-family: 'Inter', sans-serif;
+      font-weight: 800;
+      font-size: 13px;
+      color: #f8fafc;
+      line-height: 1.3;
+    }
+
+    /* Stage Banner */
+    #stage-banner {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(11, 17, 24, 0.94);
+      border: 4px solid #ffd32a;
+      border-radius: 12px;
+      padding: 18px 28px;
+      text-align: center;
+      z-index: 16;
+      pointer-events: none;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.85);
+      transition: opacity 0.25s;
+    }
+
+    #stage-banner.hidden {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    /* Retro CRT Scanlines */
+    #crt-overlay {
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.2) 50%);
+      background-size: 100% 4px;
+      z-index: 9;
+      display: none;
+    }
+
+    #crt-overlay.enabled {
+      display: block;
+    }
+
+    /* Overlays */
+    .overlay-screen {
+      position: absolute;
+      inset: 0;
+      background: rgba(9, 14, 20, 0.92);
+      backdrop-filter: blur(5px);
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-y: auto;
+      text-align: center;
+    }
+
+    .overlay-screen.hidden {
+      display: none;
+    }
+
+    .arcade-card {
+      background: #141e2b;
+      border: 4px solid #3c546e;
+      border-radius: 14px;
+      padding: 20px;
+      max-width: 920px;
+      width: 100%;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.75);
+    }
+
+    .game-title {
+      font-size: clamp(15px, 2.6vw, 25px);
+      color: #38d973;
+      text-shadow: 3px 3px 0 #082915, 0 0 18px rgba(56, 217, 115, 0.4);
+      margin: 0 0 8px 0;
+      line-height: 1.38;
+    }
+
+    .game-subtitle {
+      font-size: clamp(9px, 1.3vw, 12px);
+      color: #ff85b3;
+      margin: 0 0 14px 0;
+      letter-spacing: 0.8px;
+    }
+
+    .cast-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .cast-card {
+      background: #0d141d;
+      border: 2px solid #2b3f54;
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .cast-card h3 {
+      margin: 2px 0;
+      font-size: 9px;
+    }
+
+    .cast-card p {
+      font-family: 'Inter', sans-serif;
+      font-size: 12px;
+      line-height: 1.35;
+      color: #cbd5e1;
+      margin: 0;
+    }
+
+    .legend-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      text-align: left;
+      margin-bottom: 16px;
+    }
+
+    .legend-box {
+      background: #0d141d;
+      border: 2px solid #2b3f54;
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .legend-box h4 {
+      margin: 0 0 8px 0;
+      font-size: 9px;
+      color: #ffd32a;
+    }
+
+    .legend-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-family: 'Inter', sans-serif;
+      font-size: 12px;
+      color: #e2e8f0;
+    }
+
+    .key-badge {
+      display: inline-block;
+      background: #233346;
+      border: 1px solid #5c7a9c;
+      border-bottom-width: 3px;
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 8px;
+      color: #fff;
+      margin-right: 4px;
+    }
+
+    .arcade-btn {
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(12px, 1.7vw, 15px);
+      padding: 14px 26px;
+      border-radius: 10px;
+      border: 3px solid #bbf7d0;
+      background: linear-gradient(180deg, #38d973 0%, #1ea34e 100%);
+      color: #05210f;
+      cursor: pointer;
+      box-shadow: 0 6px 0 #0f5c2b, 0 10px 22px rgba(0, 0, 0, 0.5);
+      transition: transform 0.08s, filter 0.15s;
+    }
+
+    .arcade-btn:hover { filter: brightness(1.08); }
+    .arcade-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #0f5c2b; }
+
+    .arcade-btn.secondary {
+      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+      border-color: #bae6fd;
+      color: #061e2e;
+      box-shadow: 0 6px 0 #075985;
+      font-size: 11px;
+      padding: 12px 18px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin: 16px 0;
+    }
+
+    .stat-item {
+      background: #0d141d;
+      border: 2px solid #2b3f54;
+      border-radius: 8px;
+      padding: 10px;
+    }
+
+    .stat-item span {
+      display: block;
+      font-size: 8px;
+      color: #94a3b8;
+      margin-bottom: 6px;
+    }
+
+    .stat-item strong {
+      font-size: 13px;
+      color: #ffd32a;
+    }
+
+    /* Mobile / Touch Controls */
+    #touch-controls {
+      display: none;
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      right: 12px;
+      justify-content: space-between;
+      align-items: flex-end;
+      z-index: 15;
+      pointer-events: none;
+    }
+
+    @media (pointer: coarse), (max-width: 840px) {
+      #touch-controls { display: flex; }
+      .cast-row { grid-template-columns: 1fr; }
+      .legend-grid { grid-template-columns: 1fr; }
+      canvas#minimap-canvas { width: 135px; height: 95px; }
+    }
+
+    .dpad {
+      pointer-events: auto;
+      display: grid;
+      grid-template-columns: repeat(3, 44px);
+      grid-template-rows: repeat(3, 44px);
+      gap: 4px;
+    }
+
+    .touch-btn {
+      pointer-events: auto;
+      background: rgba(16, 25, 36, 0.85);
+      border: 2px solid rgba(148, 163, 184, 0.65);
+      border-radius: 10px;
+      color: #fff;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .touch-btn:active {
+      background: rgba(56, 217, 115, 0.45);
+      border-color: #38d973;
+    }
+
+    .action-pad {
+      pointer-events: auto;
+      display: grid;
+      grid-template-columns: repeat(2, 68px);
+      gap: 8px;
+    }
+
+    .action-pad .touch-btn {
+      height: 50px;
+      font-size: 8px;
+      text-align: center;
+      padding: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-shell">
+    <!-- Top Retro Arcade HUD -->
+    <div id="hud">
+      <div class="hud-group">
+        <div class="hud-box">
+          <span class="hud-label">LANCELOT LEBEN</span>
+          <div class="hearts-row" id="hud-hearts">
+            <span class="heart">💚</span>
+            <span class="heart">💚</span>
+            <span class="heart">💚</span>
+          </div>
+        </div>
+        <div class="hud-box">
+          <span class="hud-label">SCORE</span>
+          <span class="hud-val" id="hud-score">000000</span>
+        </div>
+        <div class="hud-box">
+          <span class="hud-label">STAGE</span>
+          <span class="hud-val" id="hud-stage" style="color:#38bdf8;">1/3</span>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <div class="hud-box">
+          <span class="hud-label">DANGER-DASH [SHIFT]</span>
+          <div class="bar-wrap"><div class="bar-fill" id="dash-bar"></div></div>
+        </div>
+        <div class="hud-box">
+          <span class="hud-label">BRILLEN-FLASH [E]</span>
+          <div class="bar-wrap"><div class="bar-fill" id="flash-bar"></div></div>
+        </div>
+        <div class="hud-box">
+          <span class="hud-label">FANGSCHLAG [Q]</span>
+          <div class="fly-dots" id="fly-dots">
+            <div class="fly-dot"></div>
+            <div class="fly-dot"></div>
+            <div class="fly-dot"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <div id="powerup-pills">
+          <div class="pu-pill" id="pill-espresso" style="border-color:#f59e0b;">☕ <span id="t-espresso">7s</span></div>
+          <div class="pu-pill" id="pill-tray" style="border-color:#cbd5e1;">🍽️ SCHILD</div>
+          <div class="pu-pill" id="pill-bottle" style="border-color:#38bdf8;">🧴 <span id="t-bottle">8s</span></div>
+        </div>
+        <div class="hud-controls">
+          <button class="icon-btn active" id="btn-sound" title="Ton an/aus">🔊 TON</button>
+          <button class="icon-btn" id="btn-crt" title="CRT Scanlines">📺 CRT</button>
+          <button class="icon-btn" id="btn-pause" title="Pause">⏸</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Playfield -->
+    <div id="canvas-wrap">
+      <canvas id="game-canvas"></canvas>
+      <div id="crt-overlay"></div>
+
+      <!-- Current Escape Objective -->
+      <div id="objective-box">
+        <div id="objective-stage">FLUCHT-ZIEL • STAGE 1</div>
+        <div id="objective-text">Renne vom Biozentrum vorbei am Audimax zur StuLounge (L)!</div>
+      </div>
+
+      <!-- Live Campus Minimap -->
+      <div id="minimap-box">
+        <div id="minimap-title">LMU BIOCAMPUS KARTE</div>
+        <canvas id="minimap-canvas" width="195" height="135"></canvas>
+      </div>
+
+      <!-- Stage Announcement Banner -->
+      <div id="stage-banner" class="hidden">
+        <div id="banner-sub" style="font-size:10px; color:#38bdf8; margin-bottom:8px;">STAGE 1</div>
+        <div id="banner-title" style="font-size:15px; color:#ffd32a; line-height:1.45;">FLUCHT VOM BIOZENTRUM</div>
+      </div>
+
+      <!-- Touch Controls -->
+      <div id="touch-controls">
+        <div class="dpad">
+          <div></div>
+          <button class="touch-btn" data-key="ArrowUp">▲</button>
+          <div></div>
+          <button class="touch-btn" data-key="ArrowLeft">◀</button>
+          <div></div>
+          <button class="touch-btn" data-key="ArrowRight">▶</button>
+          <div></div>
+          <button class="touch-btn" data-key="ArrowDown">▼</button>
+          <div></div>
+        </div>
+        <div class="action-pad">
+          <button class="touch-btn" data-action="dash" style="border-color:#38d973;">⚡ DASH</button>
+          <button class="touch-btn" data-action="kick" style="border-color:#ff4757;">👢 KICK</button>
+          <button class="touch-btn" data-action="flash" style="border-color:#ffd32a;">🕶️ FLASH</button>
+          <button class="touch-btn" data-action="mantis" style="border-color:#4ade80;">🦗 SCHLAG</button>
+        </div>
+      </div>
+
+      <!-- Title / Intro Screen -->
+      <div class="overlay-screen" id="title-screen">
+        <div class="arcade-card">
+          <h1 class="game-title">SAVE LANCELOT<br>FLUCHT VOM BIO-CAMPUS MARTINSRIED</h1>
+          <p class="game-subtitle">TOP-DOWN ARCADE ESCAPE • HIGHSCORE: <span id="title-highscore">000000</span></p>
+
+          <div class="cast-row">
+            <div class="cast-card">
+              <canvas id="portrait-jasmin" width="68" height="68"></canvas>
+              <h3 style="color:#ff4757;">JASMIN + LANCELOT</h3>
+              <p>Trägt Gottesanbeterin <strong>Lancelot</strong> im Mini-Terrarium auf dem Rücken &amp; rennt um ihr Leben!</p>
+            </div>
+            <div class="cast-card">
+              <canvas id="portrait-lancelot" width="68" height="68"></canvas>
+              <h3 style="color:#38d973;">LANCELOT (RÜCKEN-GUARD)</h3>
+              <p>Sammle 3 goldene Fruchtfliegen auf dem Campus für Lancelots <strong>Fangschlag [Q]</strong>!</p>
+            </div>
+            <div class="cast-card">
+              <canvas id="portrait-filip" width="68" height="68"></canvas>
+              <h3 style="color:#ff85b3;">FILIP &amp; DOPPELGÄNGER</h3>
+              <p>Jagen Jasmin im rosa Pulli mit Kaffee &amp; Gebäck über den gesamten LMU-Campus.</p>
+            </div>
+          </div>
+
+          <div class="legend-grid">
+            <div class="legend-box">
+              <h4>FLUCHT-STEUERUNG</h4>
+              <ul class="legend-list">
+                <li><span class="key-badge">WASD</span> / <span class="key-badge">PFEILE</span> Wegrennen (Radspur gibt Tempo-Bonus!)</li>
+                <li><span class="key-badge">SHIFT</span> <strong>„Danger“-Dash</strong> (Sprint mit Nachbild-Effekt)</li>
+                <li><span class="key-badge">LEERTASTE</span> <strong>Timberland-Kick</strong> (stößt nahe Verfolger weg)</li>
+                <li><span class="key-badge">E</span> <strong>Sonnenbrillen-Flash</strong> (blendet Filips 3 Sek.)</li>
+                <li><span class="key-badge">Q</span> / <strong>Auto</strong> <strong>Lancelot-Fangschlag</strong> (bei 3/3 Fliegen)</li>
+              </ul>
+            </div>
+            <div class="legend-box">
+              <h4>MARTINSRIED POWER-UPS &amp; TERRAIN</h4>
+              <ul class="legend-list">
+                <li>☕ <strong>StuBistro-Espresso:</strong> +50% Tempo für 7 Sekunden</li>
+                <li>🍽️ <strong>Mensa-Tablett:</strong> Schutzschild auf Lancelots Rucksack</li>
+                <li>🧴 <strong>Labor-Spritzflasche:</strong> Rutschige Wasserspur hinter Jasmin</li>
+                <li>🏐 <strong>Beachvolleyball-Sand:</strong> Bremst Filip tief im Sand aus!</li>
+                <li>🚴 <strong>Großhaderner Radspur:</strong> Leichter Geschwindigkeits-Boost</li>
+              </ul>
+            </div>
+          </div>
+
+          <button class="arcade-btn" id="btn-start">▶ FLUCHT STARTEN</button>
+        </div>
+      </div>
+
+      <!-- Pause Screen -->
+      <div class="overlay-screen hidden" id="pause-screen">
+        <div class="arcade-card" style="max-width:440px;">
+          <h2 class="game-title" style="font-size:20px;">KURZE PAUSE</h2>
+          <p style="font-family:'Inter',sans-serif; color:#cbd5e1; margin-bottom:20px;">
+            Lancelot klammert sich an deinen Rucksack. Bereit für den Endspurt zum Bus 266?
+          </p>
+          <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+            <button class="arcade-btn" id="btn-resume">WEITERRENNEN</button>
+            <button class="arcade-btn secondary" id="btn-restart-pause">NEUSTART</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Victory / Game Over Screen -->
+      <div class="overlay-screen hidden" id="end-screen">
+        <div class="arcade-card" style="max-width:560px;">
+          <h2 class="game-title" id="end-title" style="font-size:20px;">ENTKOMMEN!</h2>
+          <p class="game-subtitle" id="end-subtitle">BUS 266 ERREICHT – LANCELOT IST GERETTET!</p>
+
+          <div class="stats-grid">
+            <div class="stat-item">
+              <span>ENDSCORE</span>
+              <strong id="stat-score">0</strong>
+            </div>
+            <div class="stat-item">
+              <span>HIGHSCORE</span>
+              <strong id="stat-highscore">0</strong>
+            </div>
+            <div class="stat-item">
+              <span>CHECKPOINTS / FLIEGEN</span>
+              <strong id="stat-checkpoints">0 / 0</strong>
+            </div>
+            <div class="stat-item">
+              <span>FILIPS ABGEWEHRT</span>
+              <strong id="stat-defends">0</strong>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-top:10px;">
+            <button class="arcade-btn secondary hidden" id="btn-endless">∞ ENDLOS-CAMPUS-FLUCHT</button>
+            <button class="arcade-btn" id="btn-replay">↻ NOCHMAL RENNEN</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * SAVE LANCELOT – FLUCHT VOM BIO-CAMPUS MARTINSRIED
+     * Scrollable 2600x1800 LMU Martinsried Campus Escape Arcade Game
+     * ============================================================================
+     */
+
+    // --- 1. RETRO WEB AUDIO API SYNTHESIZER ---
+    class RetroAudio {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+        this.bgmTimer = null;
+        this.bgmStep = 0;
+        this.isPlayingBgm = false;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      toggle() {
+        this.enabled = !this.enabled;
+        if (!this.enabled) {
+          this.stopBgm();
+        } else if (gameState.mode === 'playing') {
+          this.startBgm();
+        }
+        return this.enabled;
+      }
+
+      playTone(freq, type, duration, vol = 0.11, slideTo = null, delay = 0) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + duration);
+        }
+
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+
+      playDash() {
+        this.playTone(300, 'sawtooth', 0.16, 0.11, 780);
+      }
+
+      playKick() {
+        this.playTone(185, 'square', 0.14, 0.17, 50);
+        this.playTone(90, 'triangle', 0.16, 0.18, 34);
+      }
+
+      playFlash() {
+        this.playTone(587.33, 'square', 0.12, 0.13, null, 0);
+        this.playTone(880, 'square', 0.14, 0.13, null, 0.05);
+        this.playTone(1318.5, 'triangle', 0.34, 0.15, 1760, 0.11);
+      }
+
+      playMantisStrike() {
+        this.playTone(980, 'sawtooth', 0.09, 0.17, 240);
+        this.playTone(523.25, 'square', 0.18, 0.15, 1046.5, 0.06);
+      }
+
+      playSlip() {
+        this.playTone(420, 'sine', 0.12, 0.12, 920);
+        this.playTone(880, 'sine', 0.14, 0.11, 280, 0.09);
+      }
+
+      playFly() {
+        this.playTone(680, 'sine', 0.07, 0.12, 1020);
+        this.playTone(1020, 'sine', 0.09, 0.12, 1360, 0.05);
+      }
+
+      playPowerup() {
+        [440, 554.37, 659.25, 880].forEach((n, i) => {
+          this.playTone(n, 'square', 0.1, 0.1, null, i * 0.055);
+        });
+      }
+
+      playCheckpoint() {
+        [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((n, i) => {
+          this.playTone(n, 'triangle', 0.17, 0.15, null, i * 0.08);
+        });
+      }
+
+      playHurt() {
+        this.playTone(165, 'sawtooth', 0.22, 0.18, 52);
+      }
+
+      playGameOver() {
+        [392, 349.23, 329.63, 261.63].forEach((n, i) => {
+          this.playTone(n, 'sawtooth', 0.24, 0.14, null, i * 0.16);
+        });
+      }
+
+      startBgm() {
+        if (!this.enabled || this.isPlayingBgm) return;
+        this.init();
+        this.isPlayingBgm = true;
+        this.bgmStep = 0;
+
+        const melody = [
+          392, 0, 440, 523, 587, 0, 523, 440,
+          392, 0, 330, 392, 440, 0, 392, 0,
+          440, 0, 523, 587, 659, 0, 587, 523,
+          494, 0, 440, 392, 330, 0, 392, 440
+        ];
+        const bass = [
+          131, 131, 165, 165, 196, 196, 165, 165,
+          131, 131, 147, 147, 196, 196, 165, 165,
+          175, 175, 220, 220, 262, 262, 220, 220,
+          196, 196, 165, 165, 131, 131, 147, 165
+        ];
+
+        this.bgmTimer = setInterval(() => {
+          if (!this.enabled || gameState.mode !== 'playing') return;
+          const idx = this.bgmStep % melody.length;
+          if (melody[idx] > 0) this.playTone(melody[idx], 'square', 0.1, 0.032);
+          if (bass[idx] > 0) this.playTone(bass[idx], 'triangle', 0.12, 0.048);
+          this.bgmStep++;
+        }, 150);
+      }
+
+      stopBgm() {
+        this.isPlayingBgm = false;
+        if (this.bgmTimer) {
+          clearInterval(this.bgmTimer);
+          this.bgmTimer = null;
+        }
+      }
+    }
+
+    const audio = new RetroAudio();
+
+    // --- 2. EXPANSIVE 2600x1800 LMU BIO-CAMPUS MARTINSRIED MAP ---
+    const WORLD_W = 2600;
+    const WORLD_H = 1800;
+
+    // Architectural buildings with authentic LMU Martinsried styling
+    const BUILDINGS = [
+      // 1. Biozentrum der LMU (Großhaderner Str. 2-4, Northwest)
+      {
+        id: 'BIOZENTRUM_W',
+        x: 150, y: 140, w: 320, h: 420,
+        style: 'biozentrum',
+        label: 'BIOZENTRUM LMU',
+        sub: 'Großhaderner Str. 2–4',
+        courtyard: { x: 230, y: 260, w: 150, h: 160 }
+      },
+      {
+        id: 'BIOZENTRUM_N',
+        x: 470, y: 140, w: 340, h: 165,
+        style: 'biozentrum',
+        label: 'BIO-FORSCHUNG',
+        sub: 'Genetik & Neurobiologie'
+      },
+      // Pflanzen-Forschungsanlage (Glass Greenhouses next to Biozentrum)
+      {
+        id: 'GREENHOUSE_1',
+        x: 520, y: 345, w: 120, h: 185,
+        style: 'greenhouse',
+        label: 'Pflanzen-Forschungsanlage',
+        sub: ''
+      },
+      {
+        id: 'GREENHOUSE_2',
+        x: 665, y: 345, w: 120, h: 185,
+        style: 'greenhouse',
+        label: 'Gewächshaus',
+        sub: ''
+      },
+
+      // 2. Biomedizinisches Centrum – BMC (Großhaderner Str. 9, North/Center)
+      {
+        id: 'BMC_NB',
+        x: 1120, y: 140, w: 460, h: 250,
+        style: 'bmc',
+        label: 'BMC • N.B',
+        sub: 'Biomedizinisches Centrum',
+        courtyard: { x: 1380, y: 205, w: 115, h: 115 }
+      },
+      {
+        id: 'BMC_NC',
+        x: 1730, y: 140, w: 310, h: 470,
+        style: 'bmc',
+        label: 'BMC • N.C',
+        sub: 'Großhaderner Str. 9',
+        courtyard: { x: 1810, y: 410, w: 140, h: 105 }
+      },
+      // Trapezoidal Audimax with skylights
+      {
+        id: 'AUDIMAX',
+        x: 1230, y: 515, w: 255, h: 185,
+        style: 'audimax',
+        label: 'AUDIMAX',
+        sub: 'Großer Hörsaal'
+      },
+      // Elongated Lecture Wing N (West & East)
+      {
+        id: 'WING_N_WEST',
+        x: 1060, y: 700, w: 530, h: 95,
+        style: 'bmc',
+        label: 'Lehrgebäude N',
+        sub: ''
+      },
+      {
+        id: 'WING_N_EAST',
+        x: 1730, y: 675, w: 310, h: 145,
+        style: 'bmc',
+        label: 'Trakt N (Ost)',
+        sub: ''
+      },
+
+      // 7. StuBistro / StuLounge (Building L, South-West/Center)
+      {
+        id: 'STUBISTRO',
+        x: 840, y: 1340, w: 320, h: 170,
+        style: 'gastro',
+        corner: 'L',
+        label: 'StuBistro / StuLounge',
+        sub: 'Espresso & Lounge'
+      },
+
+      // Mensa Martinsried (Building M, South-East)
+      {
+        id: 'MENSA',
+        x: 1680, y: 1310, w: 380, h: 245,
+        style: 'gastro',
+        corner: 'M',
+        label: 'MENSA MARTINSRIED',
+        sub: 'Studierendenwerk'
+      }
+    ];
+
+    // Walkable overhead glass skybridges between N.B and N.C
+    const SKYBRIDGES = [
+      { x: 1580, y: 195, w: 150, h: 32, label: 'Glasbrücke' },
+      { x: 1580, y: 310, w: 150, h: 36, label: 'Glasbrücke' }
+    ];
+
+    // Special Terrain Zones on the Campus
+    const TERRAIN_ZONES = {
+      // 5. Campus-Biotop / Wasserbecken (solid water obstacle with wooden pier)
+      pond: { x: 295, y: 1015, rx: 145, ry: 95 },
+      pier: { x: 390, y: 990, w: 115, h: 46 },
+      // Beachvolleyballfeld (deep sand slows down Filips by 52%!)
+      volleyball: { x: 515, y: 1125, w: 235, h: 135 },
+      // 4. "Living Campus" Blühwiesen (wildflower meadows)
+      meadows: [
+        { x: 830, y: 455, w: 185, h: 155, title: 'Living Campus Blühwiese' },
+        { x: 1210, y: 1125, w: 215, h: 135, title: 'Wildblumen-Biotop' },
+        { x: 2095, y: 690, w: 175, h: 175, title: 'Insekten-Refugium' }
+      ],
+      // Outdoor Granite Tables ("Granittische") & Bike Racks
+      graniteTables: [
+        { x: 525, y: 585 }, { x: 615, y: 585 }, { x: 705, y: 585 },
+        { x: 875, y: 1270 }, { x: 965, y: 1270 }, { x: 1055, y: 1270 }
+      ],
+      parasols: [
+        { x: 1595, y: 1365, color: '#ef4444' },
+        { x: 1595, y: 1445, color: '#38bdf8' },
+        { x: 1595, y: 1525, color: '#f59e0b' },
+        { x: 1215, y: 1395, color: '#38d973' },
+        { x: 1215, y: 1475, color: '#f472b6' }
+      ]
+    };
+
+    // Decorative campus trees with canopies & shadows
+    const TREES = [
+      { x: 100, y: 650, r: 34 }, { x: 115, y: 780, r: 30 }, { x: 105, y: 1220, r: 36 },
+      { x: 220, y: 1360, r: 32 }, { x: 430, y: 1390, r: 35 }, { x: 790, y: 1060, r: 28 },
+      { x: 870, y: 200, r: 32 }, { x: 980, y: 250, r: 30 }, { x: 1040, y: 420, r: 28 },
+      { x: 1120, y: 890, r: 26 }, { x: 1480, y: 890, r: 26 }, { x: 2095, y: 240, r: 34 },
+      { x: 2110, y: 460, r: 32 }, { x: 2150, y: 1320, r: 36 }, { x: 2150, y: 1530, r: 34 },
+      { x: 1490, y: 1640, r: 32 }, { x: 720, y: 1620, r: 34 }
+    ];
+
+    // Parked cars in the East Parking Lots ("Parkplätze im Osten")
+    const PARKED_CARS = [
+      { x: 2335, y: 235, color: '#3b82f6' },
+      { x: 2335, y: 315, color: '#e2e8f0' },
+      { x: 2335, y: 465, color: '#ef4444' },
+      { x: 2465, y: 275, color: '#64748b' },
+      { x: 2465, y: 515, color: '#10b981' },
+      { x: 2335, y: 1235, color: '#f59e0b' },
+      { x: 2335, y: 1385, color: '#94a3b8' },
+      { x: 2465, y: 1310, color: '#6366f1' },
+      { x: 2465, y: 1475, color: '#f8fafc' }
+    ];
+
+    // Escape Checkpoints defining the 3 main campaign stages + Endless mode destinations
+    const STAGE_CHECKPOINTS = [
+      {
+        stage: 1,
+        x: 1000,
+        y: 1575,
+        r: 56,
+        shortTitle: 'STULOUNGE (GEBÄUDE L)',
+        bannerSub: 'STAGE 1 • DER AUSBRUCH',
+        bannerTitle: 'FLUCHT VOM BIOZENTRUM ZUR STULOUNGE (L)!',
+        objective: 'Renne vom Biozentrum vorbei am Audimax zur StuLounge (Gebäude L)!'
+      },
+      {
+        stage: 2,
+        x: 1435,
+        y: 265,
+        r: 56,
+        shortTitle: 'BMC-INNENHOF (N.B)',
+        bannerSub: 'STAGE 2 • QUER ÜBER DEN CAMPUS',
+        bannerTitle: 'ÜBER DAS VOLLEYBALLFELD & DIE MENSA ZUM BMC!',
+        objective: 'Locke Filip in den Beachvolleyball-Sand & renne zum BMC-Innenhof!'
+      },
+      {
+        stage: 3,
+        x: 2245,
+        y: 925,
+        r: 62,
+        shortTitle: 'BUS 266 • LMU MARTINSRIED',
+        bannerSub: 'STAGE 3 • FINALE FLUCHT',
+        bannerTitle: 'DURCH DIE BMC-GLASBRÜCKEN ZUM BUS 266!',
+        objective: 'Renne unter den Glasbrücken hindurch zum wartenden Bus 266!'
+      }
+    ];
+
+    const ENDLESS_SPOTS = [
+      { x: 485, y: 635, shortTitle: 'GRANITTISCHE AM BIOZENTRUM', objective: 'Weiter zum Biozentrum & den Granittischen!' },
+      { x: 630, y: 1190, shortTitle: 'BEACHVOLLEYBALLFELD', objective: 'Renne über das Beachvolleyballfeld im Südwesten!' },
+      { x: 1000, y: 1575, shortTitle: 'STULOUNGE (L)', objective: 'Flucht zur StuLounge (Gebäude L)!' },
+      { x: 1620, y: 1460, shortTitle: 'MENSA-TERRASSE (M)', objective: 'Sprint zur Mensa-Außenterrasse (M)!' },
+      { x: 1655, y: 270, shortTitle: 'BMC GLASBRÜCKEN', objective: 'Durch die BMC-Glasbrücken zwischen N.B & N.C!' },
+      { x: 2245, y: 925, shortTitle: 'BUSHALTESTELLE BUS 266', objective: 'Zurück zur Haltestelle LMU Martinsried (Bus 266)!' }
+    ];
+
+    // --- 3. GAME STATE & ENTITIES ---
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+    const miniCanvas = document.getElementById('minimap-canvas');
+    const miniCtx = miniCanvas.getContext('2d');
+    const wrap = document.getElementById('canvas-wrap');
+
+    const keys = {};
+
+    const camera = {
+      x: 0,
+      y: 0,
+      viewW: 1000,
+      viewH: 680
+    };
+
+    const gameState = {
+      mode: 'title', // 'title' | 'playing' | 'paused' | 'gameover' | 'victory'
+      endless: false,
+      stage: 1,
+      score: 0,
+      highscore: parseInt(localStorage.getItem('lancelot_escape_highscore') || '0', 10),
+      checkpointsReached: 0,
+      fliesCollected: 0,
+      filipsDefended: 0,
+      animClock: 0,
+      lastTime: 0,
+      bannerTimer: 0,
+      shakeTimer: 0,
+      shakeIntensity: 0,
+      flashScreenAlpha: 0,
+      spawnTimer: 1.5,
+      flySpawnTimer: 1.0,
+      powerupSpawnTimer: 2.0,
+      distScoreAccum: 0
+    };
+
+    // Player: Jasmin carrying Lancelot on her back!
+    const jasmin = {
+      x: 520,
+      y: 620,
+      r: 16,
+      facingX: 0.7,
+      facingY: 0.7,
+      baseSpeed: 235,
+      walkCycle: 0,
+      hearts: 3,
+      maxHearts: 3,
+      invulnTimer: 0,
+      dashEnergy: 100, // 0..100
+      dashTimer: 0,
+      dashDirX: 1,
+      dashDirY: 0,
+      kickTimer: 0,
+      kickCooldown: 0,
+      flashCooldown: 0,
+      flashMaxCooldown: 9.0,
+      mantisFlies: 0, // 0..3 -> triggers Lancelot Fangschlag!
+      mantisStrikeAnim: 0,
+      slowTimer: 0,
+      espressoTimer: 0,
+      trayShield: false,
+      bottleTimer: 0,
+      waterDropTimer: 0,
+      afterimages: []
+    };
+
+    let activeCheckpoint = null;
+    let filips = [];
+    let pastries = [];
+    let crumbZones = [];
+    let waterPuddles = [];
+    let fruitFlies = [];
+    let powerups = [];
+    let particles = [];
+    let floatingTexts = [];
+
+    // --- 4. PROCEDURAL PIXEL/ARCADE SPRITES ---
+
+    // Draws Lancelot perched on Jasmin's backpack terrarium
+    function drawLancelotBackpack(c, x, y, animClock, striking, hasTrayShield) {
+      c.save();
+      c.translate(x, y);
+
+      // Transparent mini-terrarium carrier strapped to Jasmin's shoulders
+      c.fillStyle = 'rgba(186, 230, 253, 0.62)';
+      c.strokeStyle = '#e0f2fe';
+      c.lineWidth = 1.4;
+      c.beginPath();
+      c.roundRect(-7, -8, 14, 13, 3);
+      c.fill();
+      c.stroke();
+
+      // Backpack shoulder straps
+      c.strokeStyle = '#1e293b';
+      c.lineWidth = 1.5;
+      c.beginPath();
+      c.moveTo(-7, -6); c.lineTo(-10, -2);
+      c.moveTo(7, -6); c.lineTo(10, -2);
+      c.stroke();
+
+      // Bright green praying mantis Lancelot peeking out & standing proud!
+      const sway = Math.sin(animClock * 5) * 1.4;
+      const reach = striking ? 9 : 0;
+
+      // Mantis thorax & abdomen
+      c.strokeStyle = '#16a34a';
+      c.lineWidth = 3.2;
+      c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(-2, 3);
+      c.lineTo(1 + sway * 0.4, -5);
+      c.stroke();
+
+      // Leaf-green wings
+      c.fillStyle = '#4ade80';
+      c.beginPath();
+      c.ellipse(-1, 0, 3.8, 2, -0.5, 0, Math.PI * 2);
+      c.fill();
+
+      // Raptorial front claws
+      c.strokeStyle = '#22c55e';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(1 + sway * 0.4, -4);
+      c.lineTo(6 + reach, -8);
+      c.lineTo(4 + reach, -3);
+      c.stroke();
+
+      // Triangular mantis head + compound eyes + antennae
+      c.fillStyle = '#86efac';
+      c.beginPath();
+      c.moveTo(0 + sway * 0.5, -9);
+      c.lineTo(5 + sway * 0.5, -7);
+      c.lineTo(1 + sway * 0.5, -4);
+      c.closePath();
+      c.fill();
+
+      c.fillStyle = '#052e16';
+      c.fillRect(3.2 + sway * 0.5, -8, 1.5, 1.5);
+
+      c.strokeStyle = '#15803d';
+      c.lineWidth = 1;
+      c.beginPath();
+      c.moveTo(3 + sway * 0.5, -8.5);
+      c.lineTo(7 + sway, -13);
+      c.moveTo(2 + sway * 0.5, -9);
+      c.lineTo(4 + sway, -14);
+      c.stroke();
+
+      // Mensa Tray Shield protecting Lancelot's backpack
+      if (hasTrayShield) {
+        c.strokeStyle = '#38bdf8';
+        c.lineWidth = 2.2;
+        c.beginPath();
+        c.arc(0, -2, 13 + Math.sin(animClock * 8) * 1.2, 0, Math.PI * 2);
+        c.stroke();
+      }
+
+      c.restore();
+    }
+
+    function drawJasminWithLancelot(c, x, y, scale, state) {
+      c.save();
+      c.translate(x, y);
+      c.scale(scale, scale);
+
+      // Invulnerability blink after taking a hit
+      if (state.invulnTimer > 0 && Math.floor(state.invulnTimer * 16) % 2 === 0) {
+        c.globalAlpha = 0.45;
+      }
+
+      const bob = Math.sin(state.walkCycle * 11) * 1.7;
+      const legSwing = Math.sin(state.walkCycle * 11) * 4.5;
+
+      // Ground shadow
+      c.fillStyle = 'rgba(0, 0, 0, 0.28)';
+      c.beginPath();
+      c.ellipse(0, 15, 12, 5.5, 0, 0, Math.PI * 2);
+      c.fill();
+
+      // Espresso speed ring
+      if (state.espressoTimer > 0) {
+        c.strokeStyle = '#f59e0b';
+        c.lineWidth = 2.2;
+        c.beginPath();
+        c.arc(0, 2, 20 + Math.sin(gameState.animClock * 18) * 2, 0, Math.PI * 2);
+        c.stroke();
+      }
+
+      // Crumb slow aura
+      if (state.slowTimer > 0) {
+        c.strokeStyle = '#d97706';
+        c.lineWidth = 2;
+        c.setLineDash([4, 3]);
+        c.beginPath();
+        c.arc(0, 2, 18, 0, Math.PI * 2);
+        c.stroke();
+        c.setLineDash([]);
+      }
+
+      // Wide-leg blue jeans & tan Timberland boots
+      const kickExt = state.kickTimer > 0 ? 11 : 0;
+
+      // Left leg
+      c.fillStyle = '#2b5482';
+      c.fillRect(-7.5, 4 + bob, 6.5, 8.5 - legSwing * 0.4);
+      c.fillStyle = '#c68945';
+      c.fillRect(-8.5, 11.5 + bob - legSwing * 0.4, 7.5, 4);
+      c.fillStyle = '#7c4d1e';
+      c.fillRect(-8.5, 14.5 + bob - legSwing * 0.4, 7.5, 1.5);
+
+      // Right leg (extends during Timberland-Kick)
+      c.fillStyle = '#336399';
+      c.fillRect(1, 4 + bob, 6.5, 8.5 + legSwing * 0.4 + kickExt * 0.35);
+      c.fillStyle = '#d4944c';
+      c.fillRect(1, 11.5 + bob + legSwing * 0.4 + kickExt * 0.5, 8 + kickExt * 0.3, 4.5);
+      c.fillStyle = '#7c4d1e';
+      c.fillRect(1, 15 + bob + legSwing * 0.4 + kickExt * 0.5, 8 + kickExt * 0.3, 1.5);
+
+      // Red-and-white horizontally striped shirt
+      c.fillStyle = '#ffffff';
+      c.fillRect(-8.5, -5.5 + bob, 17, 10.5);
+      c.fillStyle = '#e11d48';
+      c.fillRect(-8.5, -5.5 + bob, 17, 2);
+      c.fillRect(-8.5, -1.5 + bob, 17, 2);
+      c.fillRect(-8.5, 2.5 + bob, 17, 2);
+
+      // Green "Danger" crocodile emblem on front
+      c.fillStyle = '#22c55e';
+      c.fillRect(-3, -1.5 + bob, 6, 3);
+      c.fillStyle = '#15803d';
+      c.fillRect(2, -1.5 + bob, 2, 2);
+
+      // Arms
+      c.fillStyle = '#6b4228';
+      c.fillRect(-11.5, -4 + bob - legSwing * 0.3, 3, 8);
+      c.fillRect(8.5, -4 + bob + legSwing * 0.3, 3, 8);
+
+      // Lancelot perched on Jasmin's backpack/shoulders!
+      const packOffsetX = -state.facingX * 4;
+      drawLancelotBackpack(
+        c,
+        packOffsetX,
+        -3 + bob,
+        gameState.animClock,
+        state.mantisStrikeAnim > 0,
+        state.trayShield
+      );
+
+      // Head
+      c.fillStyle = '#6b4228';
+      c.beginPath();
+      c.arc(0, -11.5 + bob, 7.6, 0, Math.PI * 2);
+      c.fill();
+
+      // Dark hair + two high bouncy pigtails
+      c.fillStyle = '#141418';
+      c.beginPath();
+      c.arc(0, -13.5 + bob, 8, Math.PI, 0);
+      c.fill();
+
+      const pigBounce = Math.abs(bob) * 1.4;
+      c.beginPath();
+      c.arc(-9.5, -15.5 + bob - pigBounce, 4.3, 0, Math.PI * 2);
+      c.arc(-11.5, -10.5 + bob - pigBounce * 0.6, 3.5, 0, Math.PI * 2);
+      c.arc(9.5, -15.5 + bob - pigBounce, 4.3, 0, Math.PI * 2);
+      c.arc(11.5, -10.5 + bob - pigBounce * 0.6, 3.5, 0, Math.PI * 2);
+      c.fill();
+
+      // Oversized dark retro sunglasses with lens glint
+      c.fillStyle = '#0f172a';
+      c.fillRect(-7.2, -13.5 + bob, 6.2, 4.6);
+      c.fillRect(1, -13.5 + bob, 6.2, 4.6);
+      c.fillStyle = '#94a3b8';
+      c.fillRect(-7.2, -13.5 + bob, 14.4, 1);
+      c.fillStyle = 'rgba(255,255,255,0.6)';
+      c.fillRect(-5.5, -12.4 + bob, 2.2, 1.5);
+      c.fillRect(2.5, -12.4 + bob, 2.2, 1.5);
+
+      c.restore();
+    }
+
+    function drawFilipSprite(c, x, y, scale, f) {
+      c.save();
+      c.translate(x, y);
+      c.scale(scale, scale);
+
+      // Spin animation if Filip slipped on Jasmin's lab water trail!
+      if (f.slipTimer > 0) {
+        c.rotate(f.slipTimer * 14);
+      }
+
+      const bob = Math.sin(f.walkCycle * 9.5) * 1.6;
+      const legSwing = Math.sin(f.walkCycle * 9.5) * 3.8;
+
+      // Shadow
+      c.fillStyle = 'rgba(0, 0, 0, 0.28)';
+      c.beginPath();
+      c.ellipse(0, 15, 11.5, 5, 0, 0, Math.PI * 2);
+      c.fill();
+
+      // Caffeine speed aura
+      if (f.type === 'caffeine' && f.caffeineBoost > 0) {
+        c.strokeStyle = '#38bdf8';
+        c.lineWidth = 2;
+        c.beginPath();
+        c.arc(0, 0, 19 + Math.sin(gameState.animClock * 20) * 2, 0, Math.PI * 2);
+        c.stroke();
+      }
+
+      // Grey sweatpants ("graue Jogginghose") + sneakers
+      c.fillStyle = '#94a3b8';
+      c.fillRect(-7, 4 + bob, 6, 9 - legSwing * 0.4);
+      c.fillRect(1, 4 + bob, 6, 9 + legSwing * 0.4);
+      c.fillStyle = '#e2e8f0';
+      c.fillRect(-8, 12 + bob - legSwing * 0.4, 7, 3.5);
+      c.fillRect(1, 12 + bob + legSwing * 0.4, 7, 3.5);
+      c.fillStyle = '#64748b';
+      c.fillRect(-8, 14 + bob - legSwing * 0.4, 7, 1.5);
+      c.fillRect(1, 14 + bob + legSwing * 0.4, 7, 1.5);
+
+      // Pastel pink zip-up pullover ("rosa Zip-Pullover") over white shirt
+      c.fillStyle = f.type === 'thrower' ? '#f472b6' : '#f9a8d4';
+      c.fillRect(-8.5, -6 + bob, 17, 11);
+      c.fillStyle = '#ffffff';
+      c.fillRect(-2.8, -6 + bob, 5.6, 3.2);
+      c.fillStyle = '#db2777';
+      c.fillRect(-0.5, -3 + bob, 1, 8);
+
+      // Pink sleeves & hands
+      c.fillStyle = '#f9a8d4';
+      c.fillRect(-11.5, -5 + bob, 3.5, 8);
+      c.fillRect(8, -5 + bob, 3.5, 8);
+      c.fillStyle = '#f1c29b';
+      c.fillRect(-12, 2 + bob, 3.5, 3);
+      c.fillRect(8.5, 2 + bob, 3.5, 3);
+
+      // Golden pastry in paper napkin (left hand)
+      c.fillStyle = '#f8fafc';
+      c.fillRect(-15, 0 + bob, 6, 4);
+      c.fillStyle = '#d97706';
+      c.beginPath();
+      c.ellipse(-12, 1 + bob, 4, 2.5, -0.2, 0, Math.PI * 2);
+      c.fill();
+
+      // White coffee mug with wooden stirrer (right hand)
+      c.fillStyle = '#ffffff';
+      c.fillRect(9.5, 0 + bob, 5, 6);
+      c.strokeStyle = '#cbd5e1';
+      c.lineWidth = 1;
+      c.strokeRect(9.5, 0 + bob, 5, 6);
+      c.fillStyle = '#d4a373';
+      c.fillRect(11.5, -3 + bob, 1, 4);
+
+      // Head
+      c.fillStyle = '#f1c29b';
+      c.beginPath();
+      c.arc(0, -12 + bob, 7.2, 0, Math.PI * 2);
+      c.fill();
+
+      // Subtle mustache & goatee
+      c.fillStyle = '#78553a';
+      c.fillRect(-3, -9 + bob, 6, 1.2);
+      c.fillRect(-1.5, -6.5 + bob, 3, 1.5);
+
+      // Curly light-brown hair
+      c.fillStyle = '#8c6239';
+      const curls = [
+        [-6, -17], [-2, -19], [2, -19], [6, -17],
+        [-7, -14], [7, -14], [0, -17], [-4, -15], [4, -15]
+      ];
+      for (const [cx, cy] of curls) {
+        c.beginPath();
+        c.arc(cx, cy + bob, 3.4, 0, Math.PI * 2);
+        c.fill();
+      }
+
+      // Eyes
+      c.fillStyle = '#1e293b';
+      c.fillRect(-4, -13 + bob, 2.2, 2);
+      c.fillRect(2, -13 + bob, 2.2, 2);
+
+      // Stun / slip stars
+      if (f.stunTimer > 0 || f.slipTimer > 0) {
+        const starAngle = gameState.animClock * 9;
+        c.fillStyle = '#fde047';
+        for (let i = 0; i < 3; i++) {
+          const sx = Math.cos(starAngle + (i * Math.PI * 2) / 3) * 10;
+          const sy = -23 + Math.sin(starAngle + (i * Math.PI * 2) / 3) * 3;
+          c.fillRect(sx - 2, sy - 2, 4, 4);
+        }
+      }
+
+      c.restore();
+    }
+
+    function renderTitlePortraits() {
+      const pJ = document.getElementById('portrait-jasmin').getContext('2d');
+      pJ.clearRect(0, 0, 68, 68);
+      drawJasminWithLancelot(pJ, 34, 40, 1.75, {
+        walkCycle: 0.4, facingX: -1, invulnTimer: 0, espressoTimer: 0, slowTimer: 0,
+        kickTimer: 0, mantisStrikeAnim: 0, trayShield: true
+      });
+
+      const pL = document.getElementById('portrait-lancelot').getContext('2d');
+      pL.clearRect(0, 0, 68, 68);
+      drawLancelotBackpack(pL, 34, 38, 0.5, false, false);
+
+      const pF = document.getElementById('portrait-filip').getContext('2d');
+      pF.clearRect(0, 0, 68, 68);
+      drawFilipSprite(pF, 34, 40, 1.75, {
+        walkCycle: 0.3, type: 'standard', caffeineBoost: 0, stunTimer: 0, slipTimer: 0
+      });
+    }
+
+    // --- 5. COLLISION & TERRAIN DETECTION ---
+    function circleRectCollide(cx, cy, cr, rx, ry, rw, rh) {
+      const closestX = Math.max(rx, Math.min(cx, rx + rw));
+      const closestY = Math.max(ry, Math.min(cy, ry + rh));
+      const dx = cx - closestX;
+      const dy = cy - closestY;
+      return dx * dx + dy * dy < cr * cr;
+    }
+
+    function resolveWorldCollisions(entity, radius) {
+      entity.x = Math.max(radius + 24, Math.min(WORLD_W - radius - 24, entity.x));
+      entity.y = Math.max(radius + 24, Math.min(WORLD_H - radius - 24, entity.y));
+
+      // Solid Campus Buildings
+      for (const b of BUILDINGS) {
+        if (circleRectCollide(entity.x, entity.y, radius, b.x, b.y, b.w, b.h)) {
+          const leftPen = entity.x + radius - b.x;
+          const rightPen = b.x + b.w - (entity.x - radius);
+          const topPen = entity.y + radius - b.y;
+          const botPen = b.y + b.h - (entity.y - radius);
+          const minPen = Math.min(leftPen, rightPen, topPen, botPen);
+
+          if (minPen === leftPen) entity.x = b.x - radius;
+          else if (minPen === rightPen) entity.x = b.x + b.w + radius;
+          else if (minPen === topPen) entity.y = b.y - radius;
+          else entity.y = b.y + b.h + radius;
+        }
+      }
+
+      // Campus Pond / Biotop (walkable over the wooden pier!)
+      const pond = TERRAIN_ZONES.pond;
+      const pier = TERRAIN_ZONES.pier;
+      const onPier = entity.x >= pier.x && entity.x <= pier.x + pier.w &&
+                     entity.y >= pier.y && entity.y <= pier.y + pier.h;
+      if (!onPier) {
+        const dx = (entity.x - pond.x) / (pond.rx + radius);
+        const dy = (entity.y - pond.y) / (pond.ry + radius);
+        const norm = Math.hypot(dx, dy);
+        if (norm < 1 && norm > 0) {
+          entity.x = pond.x + (dx / norm) * (pond.rx + radius);
+          entity.y = pond.y + (dy / norm) * (pond.ry + radius);
+        }
+      }
+    }
+
+    function isBlockedPoint(px, py, pad = 18) {
+      if (px < 40 || px > WORLD_W - 40 || py < 40 || py > WORLD_H - 40) return true;
+      for (const b of BUILDINGS) {
+        if (px >= b.x - pad && px <= b.x + b.w + pad && py >= b.y - pad && py <= b.y + b.h + pad) {
+          return true;
+        }
+      }
+      const pond = TERRAIN_ZONES.pond;
+      const dx = (px - pond.x) / (pond.rx + pad);
+      const dy = (py - pond.y) / (pond.ry + pad);
+      if (dx * dx + dy * dy < 1) return true;
+      return false;
+    }
+
+    // Check if entity is on the diagonal Großhaderner Fußweg bike lane (gives Jasmin +18% speed!)
+    function isOnBikeLane(x, y) {
+      // Diagonal line from (380, 1800) to (2600, 760)
+      const x1 = 380, y1 = 1800, x2 = 2600, y2 = 760;
+      const num = Math.abs((y2 - y1) * x - (x2 - x1) * y + x2 * y1 - y2 * x1);
+      const den = Math.hypot(y2 - y1, x2 - x1);
+      return num / den < 36;
+    }
+
+    // Check if entity is in the Beachvolleyball sand court (slows Filips down heavily!)
+    function isInVolleyballSand(x, y) {
+      const vb = TERRAIN_ZONES.volleyball;
+      return x >= vb.x && x <= vb.x + vb.w && y >= vb.y && y <= vb.y + vb.h;
+    }
+
+    // --- 6. VISUAL EFFECTS & FEEDBACK ---
+    function spawnFloatingText(x, y, text, color = '#ffd32a') {
+      floatingTexts.push({ x, y, text, color, life: 1.1, vy: -38 });
+    }
+
+    function spawnParticles(x, y, color, count = 10, speed = 135) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = (0.3 + Math.random() * 0.7) * speed;
+        particles.push({
+          x, y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          size: 2.5 + Math.random() * 3,
+          color,
+          life: 0.35 + Math.random() * 0.3
+        });
+      }
+    }
+
+    function triggerShake(intensity = 6, duration = 0.18) {
+      gameState.shakeIntensity = Math.max(gameState.shakeIntensity, intensity);
+      gameState.shakeTimer = Math.max(gameState.shakeTimer, duration);
+    }
+
+    function addScore(points, x, y, label = '') {
+      gameState.score += Math.round(points);
+      if (gameState.score > gameState.highscore) {
+        gameState.highscore = gameState.score;
+        localStorage.setItem('lancelot_escape_highscore', String(gameState.highscore));
+      }
+      if (x !== undefined && y !== undefined && label) {
+        spawnFloatingText(x, y, `${label} +${points}`, '#ffd32a');
+      }
+    }
+
+    // --- 7. STAGE & CHECKPOINT PROGRESSION ---
+    function showBanner(sub, title, duration = 2.6) {
+      const banner = document.getElementById('stage-banner');
+      document.getElementById('banner-sub').textContent = sub;
+      document.getElementById('banner-title').textContent = title;
+      banner.classList.remove('hidden');
+      gameState.bannerTimer = duration;
+    }
+
+    function setStageCheckpoint(stageNum) {
+      gameState.stage = stageNum;
+
+      if (!gameState.endless && stageNum <= STAGE_CHECKPOINTS.length) {
+        const cp = STAGE_CHECKPOINTS[stageNum - 1];
+        activeCheckpoint = { x: cp.x, y: cp.y, r: cp.r, title: cp.shortTitle };
+        document.getElementById('objective-stage').textContent = `FLUCHT-ZIEL • STAGE ${stageNum}/3`;
+        document.getElementById('objective-text').textContent = cp.objective;
+        showBanner(cp.bannerSub, cp.bannerTitle, 2.6);
+      } else {
+        // Endless Campus Escape ("Stage 4+")
+        const choices = ENDLESS_SPOTS.filter(s => !activeCheckpoint || Math.hypot(s.x - activeCheckpoint.x, s.y - activeCheckpoint.y) > 400);
+        const pick = choices[Math.floor(Math.random() * choices.length)];
+        activeCheckpoint = { x: pick.x, y: pick.y, r: 58, title: pick.shortTitle };
+        document.getElementById('objective-stage').textContent = `ENDLOS-FLUCHT • ETAPPE ${stageNum}`;
+        document.getElementById('objective-text').textContent = pick.objective;
+        showBanner(`ENDLOS-FLUCHT • ETAPPE ${stageNum}`, `NÄCHSTES ZIEL: ${pick.shortTitle}!`, 2.0);
+      }
+    }
+
+    function spawnFilipPack(count = 1) {
+      const maxFilips = Math.min(24, 8 + gameState.stage * 3);
+      if (filips.length >= maxFilips) return;
+
+      for (let k = 0; k < count; k++) {
+        // Spawn around Jasmin outside immediate danger radius (340..620px away)
+        for (let attempt = 0; attempt < 18; attempt++) {
+          const ang = Math.random() * Math.PI * 2;
+          const dist = 360 + Math.random() * 260;
+          const sx = jasmin.x + Math.cos(ang) * dist;
+          const sy = jasmin.y + Math.sin(ang) * dist;
+
+          if (!isBlockedPoint(sx, sy, 22)) {
+            const roll = Math.random();
+            let type = 'standard';
+            if (gameState.stage >= 2 && roll > 0.68) type = 'thrower';
+            else if (roll > 0.42) type = 'caffeine';
+
+            const speedScale = 1 + Math.min(0.45, (gameState.stage - 1) * 0.08);
+            filips.push({
+              x: sx,
+              y: sy,
+              r: 15,
+              type,
+              baseSpeed: (type === 'caffeine' ? 148 : type === 'thrower' ? 136 : 144) * speedScale,
+              walkCycle: Math.random() * 5,
+              knockVx: 0,
+              knockVy: 0,
+              stunTimer: 0,
+              slipTimer: 0,
+              caffeineTimer: 1.5 + Math.random() * 2.0,
+              caffeineBoost: 0,
+              steamTimer: 0,
+              throwCooldown: 2.2 + Math.random() * 1.5
+            });
+            break;
+          }
+        }
+      }
+    }
+
+    function populateCampusCollectibles() {
+      while (fruitFlies.length < 14) {
+        const fx = 120 + Math.random() * (WORLD_W - 240);
+        const fy = 120 + Math.random() * (WORLD_H - 240);
+        if (!isBlockedPoint(fx, fy, 22)) {
+          fruitFlies.push({ x: fx, y: fy, phase: Math.random() * Math.PI * 2 });
+        }
+      }
+
+      const puTypes = ['espresso', 'tray', 'bottle'];
+      while (powerups.length < 7) {
+        const px = 150 + Math.random() * (WORLD_W - 300);
+        const py = 150 + Math.random() * (WORLD_H - 300);
+        if (!isBlockedPoint(px, py, 24)) {
+          const type = puTypes[Math.floor(Math.random() * puTypes.length)];
+          powerups.push({ x: px, y: py, type, bob: Math.random() * 6 });
+        }
+      }
+    }
+
+    // --- 8. PLAYER ESCAPE MOVES ---
+    function performDash() {
+      if (gameState.mode !== 'playing' || jasmin.dashTimer > 0 || jasmin.dashEnergy < 35) return;
+
+      jasmin.dashEnergy = Math.max(0, jasmin.dashEnergy - 45);
+      jasmin.dashTimer = 0.2;
+      jasmin.dashDirX = jasmin.facingX;
+      jasmin.dashDirY = jasmin.facingY;
+      audio.playDash();
+      spawnFloatingText(jasmin.x, jasmin.y - 24, 'DANGER-DASH!', '#38d973');
+    }
+
+    function performKick() {
+      if (gameState.mode !== 'playing' || jasmin.kickCooldown > 0) return;
+
+      jasmin.kickTimer = 0.22;
+      jasmin.kickCooldown = 0.42;
+      audio.playKick();
+      triggerShake(4, 0.12);
+
+      let kicked = false;
+      for (const f of filips) {
+        const dx = f.x - jasmin.x;
+        const dy = f.y - jasmin.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist <= 68) {
+          const nx = dist > 0 ? dx / dist : -jasmin.facingX;
+          const ny = dist > 0 ? dy / dist : -jasmin.facingY;
+          f.knockVx = nx * 520;
+          f.knockVy = ny * 520;
+          f.stunTimer = 1.3;
+          kicked = true;
+          gameState.filipsDefended++;
+          spawnParticles(f.x, f.y, '#ff4757', 12, 165);
+          spawnFloatingText(f.x, f.y - 18, 'TIMBERLAND-KICK!', '#ff4757');
+          addScore(100);
+        }
+      }
+
+      if (!kicked) {
+        spawnFloatingText(jasmin.x, jasmin.y - 20, 'KICK!', '#f8fafc');
+      }
+    }
+
+    function performFlash() {
+      if (gameState.mode !== 'playing' || jasmin.flashCooldown > 0) return;
+
+      jasmin.flashCooldown = jasmin.flashMaxCooldown;
+      gameState.flashScreenAlpha = 0.85;
+      audio.playFlash();
+      triggerShake(8, 0.24);
+      spawnFloatingText(jasmin.x, jasmin.y - 28, 'SONNENBRILLEN-FLASH!', '#fde047');
+
+      let blinded = 0;
+      for (const f of filips) {
+        const dx = f.x - jasmin.x;
+        const dy = f.y - jasmin.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist <= 290) {
+          f.stunTimer = 3.0;
+          const nx = dist > 0 ? dx / dist : 1;
+          const ny = dist > 0 ? dy / dist : 0;
+          f.knockVx = nx * 160;
+          f.knockVy = ny * 160;
+          blinded++;
+          spawnParticles(f.x, f.y - 10, '#fde047', 6, 90);
+        }
+      }
+      if (blinded > 0) {
+        gameState.filipsDefended += blinded;
+        addScore(blinded * 90);
+      }
+    }
+
+    function performMantisFangschlag() {
+      if (gameState.mode !== 'playing' || jasmin.mantisFlies < 3) return;
+
+      jasmin.mantisFlies = 0;
+      jasmin.mantisStrikeAnim = 0.55;
+      audio.playMantisStrike();
+      triggerShake(8, 0.24);
+      spawnFloatingText(jasmin.x, jasmin.y - 34, 'LANCELOT FANGSCHLAG!', '#38d973');
+      spawnParticles(jasmin.x, jasmin.y, '#4ade80', 22, 220);
+
+      for (const f of filips) {
+        const dx = f.x - jasmin.x;
+        const dy = f.y - jasmin.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist <= 165) {
+          const nx = dist > 0 ? dx / dist : 1;
+          const ny = dist > 0 ? dy / dist : 0;
+          f.knockVx = nx * 580;
+          f.knockVy = ny * 580;
+          f.stunTimer = 2.2;
+          gameState.filipsDefended++;
+          addScore(150);
+        }
+      }
+    }
+
+    // --- 9. MAIN SIMULATION UPDATE ---
+    function update(dt) {
+      gameState.animClock += dt;
+
+      if (gameState.bannerTimer > 0) {
+        gameState.bannerTimer -= dt;
+        if (gameState.bannerTimer <= 0) {
+          document.getElementById('stage-banner').classList.add('hidden');
+        }
+      }
+
+      if (gameState.shakeTimer > 0) {
+        gameState.shakeTimer -= dt;
+        if (gameState.shakeTimer <= 0) gameState.shakeIntensity = 0;
+      }
+
+      if (gameState.flashScreenAlpha > 0) {
+        gameState.flashScreenAlpha = Math.max(0, gameState.flashScreenAlpha - dt * 1.45);
+      }
+
+      // Regenerate Dash Stamina & Flash Cooldown
+      if (jasmin.dashTimer <= 0) {
+        jasmin.dashEnergy = Math.min(100, jasmin.dashEnergy + dt * 26);
+      }
+      if (jasmin.dashTimer > 0) jasmin.dashTimer -= dt;
+      if (jasmin.kickTimer > 0) jasmin.kickTimer -= dt;
+      if (jasmin.kickCooldown > 0) jasmin.kickCooldown -= dt;
+      if (jasmin.flashCooldown > 0) jasmin.flashCooldown = Math.max(0, jasmin.flashCooldown - dt);
+      if (jasmin.mantisStrikeAnim > 0) jasmin.mantisStrikeAnim -= dt;
+      if (jasmin.invulnTimer > 0) jasmin.invulnTimer -= dt;
+      if (jasmin.slowTimer > 0) jasmin.slowTimer -= dt;
+      if (jasmin.espressoTimer > 0) jasmin.espressoTimer -= dt;
+      if (jasmin.bottleTimer > 0) jasmin.bottleTimer -= dt;
+
+      // Jasmin movement input
+      let moveX = 0;
+      let moveY = 0;
+      if (keys['KeyW'] || keys['ArrowUp']) moveY -= 1;
+      if (keys['KeyS'] || keys['ArrowDown']) moveY += 1;
+      if (keys['KeyA'] || keys['ArrowLeft']) moveX -= 1;
+      if (keys['KeyD'] || keys['ArrowRight']) moveX += 1;
+
+      if (moveX !== 0 || moveY !== 0) {
+        const len = Math.hypot(moveX, moveY);
+        moveX /= len;
+        moveY /= len;
+        jasmin.facingX = moveX;
+        jasmin.facingY = moveY;
+        jasmin.walkCycle += dt * (jasmin.espressoTimer > 0 ? 1.7 : 1.15);
+
+        // Running distance points
+        gameState.distScoreAccum += dt * 45;
+        if (gameState.distScoreAccum >= 10) {
+          const pts = Math.floor(gameState.distScoreAccum);
+          gameState.distScoreAccum -= pts;
+          addScore(pts);
+        }
+      }
+
+      // Calculate Jasmin's terrain & power-up speed
+      let speed = jasmin.baseSpeed;
+      if (jasmin.espressoTimer > 0) speed *= 1.5;
+      if (isOnBikeLane(jasmin.x, jasmin.y)) speed *= 1.18;
+      if (isInVolleyballSand(jasmin.x, jasmin.y)) speed *= 0.88;
+      if (jasmin.slowTimer > 0) speed *= 0.62;
+
+      if (jasmin.dashTimer > 0) {
+        jasmin.x += jasmin.dashDirX * 590 * dt;
+        jasmin.y += jasmin.dashDirY * 590 * dt;
+        jasmin.afterimages.push({ x: jasmin.x, y: jasmin.y, life: 0.22 });
+      } else {
+        jasmin.x += moveX * speed * dt;
+        jasmin.y += moveY * speed * dt;
+      }
+
+      resolveWorldCollisions(jasmin, jasmin.r);
+
+      // Leave slippery Lab Wash Bottle water puddles behind Jasmin when active
+      if (jasmin.bottleTimer > 0) {
+        jasmin.waterDropTimer -= dt;
+        if (jasmin.waterDropTimer <= 0 && (moveX !== 0 || moveY !== 0)) {
+          jasmin.waterDropTimer = 0.14;
+          waterPuddles.push({
+            x: jasmin.x - jasmin.facingX * 14,
+            y: jasmin.y - jasmin.facingY * 14,
+            r: 20,
+            life: 6.5
+          });
+        }
+      }
+
+      // Update dash afterimages
+      for (let i = jasmin.afterimages.length - 1; i >= 0; i--) {
+        jasmin.afterimages[i].life -= dt;
+        if (jasmin.afterimages[i].life <= 0) jasmin.afterimages.splice(i, 1);
+      }
+
+      // Smooth Camera tracking Jasmin across the 2600x1800 campus
+      const targetCamX = Math.max(0, Math.min(WORLD_W - camera.viewW, jasmin.x - camera.viewW / 2));
+      const targetCamY = Math.max(0, Math.min(WORLD_H - camera.viewH, jasmin.y - camera.viewH / 2));
+      camera.x += (targetCamX - camera.x) * Math.min(1, dt * 8.5);
+      camera.y += (targetCamY - camera.y) * Math.min(1, dt * 8.5);
+
+      // Check Escape Checkpoint arrival!
+      if (activeCheckpoint && Math.hypot(jasmin.x - activeCheckpoint.x, jasmin.y - activeCheckpoint.y) <= activeCheckpoint.r + jasmin.r) {
+        audio.playCheckpoint();
+        gameState.checkpointsReached++;
+        spawnParticles(activeCheckpoint.x, activeCheckpoint.y, '#ffd32a', 26, 220);
+        addScore(600 * gameState.stage, jasmin.x, jasmin.y - 30, 'CHECKPOINT ERREICHT!');
+
+        if (!gameState.endless && gameState.stage === 3) {
+          openEndScreen(true);
+          return;
+        }
+        setStageCheckpoint(gameState.stage + 1);
+        spawnFilipPack(2);
+      }
+
+      // Spawn Filips & keep campus stocked with fruit flies and power-ups
+      gameState.spawnTimer -= dt;
+      if (gameState.spawnTimer <= 0) {
+        spawnFilipPack(1);
+        gameState.spawnTimer = Math.max(1.8, 3.6 - gameState.stage * 0.35);
+      }
+
+      gameState.flySpawnTimer -= dt;
+      if (gameState.flySpawnTimer <= 0) {
+        populateCampusCollectibles();
+        gameState.flySpawnTimer = 3.5;
+      }
+
+      // Collect Golden Fruit Flies
+      for (let i = fruitFlies.length - 1; i >= 0; i--) {
+        const fly = fruitFlies[i];
+        fly.phase += dt * 7;
+        if (Math.hypot(jasmin.x - fly.x, jasmin.y - fly.y) < jasmin.r + 18) {
+          fruitFlies.splice(i, 1);
+          gameState.fliesCollected++;
+          audio.playFly();
+          spawnParticles(fly.x, fly.y, '#ffd32a', 9, 95);
+          addScore(80);
+
+          if (jasmin.mantisFlies < 3) {
+            jasmin.mantisFlies++;
+            if (jasmin.mantisFlies === 3) {
+              spawnFloatingText(jasmin.x, jasmin.y - 26, 'LANCELOT FANGSCHLAG BEREIT [Q]!', '#38d973');
+            } else {
+              spawnFloatingText(jasmin.x, jasmin.y - 22, `GOLD-FLIEGE ${jasmin.mantisFlies}/3`, '#ffd32a');
+            }
+          }
+        }
+      }
+
+      // Collect Campus Power-Ups
+      for (let i = powerups.length - 1; i >= 0; i--) {
+        const pu = powerups[i];
+        pu.bob += dt * 4.2;
+        if (Math.hypot(jasmin.x - pu.x, jasmin.y - pu.y) < jasmin.r + 20) {
+          powerups.splice(i, 1);
+          audio.playPowerup();
+          spawnParticles(pu.x, pu.y, '#38bdf8', 14, 145);
+          addScore(150);
+
+          if (pu.type === 'espresso') {
+            jasmin.espressoTimer = 7.0;
+            spawnFloatingText(jasmin.x, jasmin.y - 28, 'STUBISTRO-ESPRESSO (+50% TEMPO)!', '#f59e0b');
+          } else if (pu.type === 'tray') {
+            jasmin.trayShield = true;
+            spawnFloatingText(jasmin.x, jasmin.y - 28, 'MENSA-TABLETT SCHUTZSCHILD!', '#e2e8f0');
+          } else if (pu.type === 'bottle') {
+            jasmin.bottleTimer = 8.0;
+            spawnFloatingText(jasmin.x, jasmin.y - 28, 'LABOR-SPRITZFLASCHE (WASSERSPUR)!', '#38bdf8');
+          }
+        }
+      }
+
+      // Update Water Puddles
+      for (let i = waterPuddles.length - 1; i >= 0; i--) {
+        waterPuddles[i].life -= dt;
+        if (waterPuddles[i].life <= 0) waterPuddles.splice(i, 1);
+      }
+
+      // Update Crumb Obstacle Patches
+      for (let i = crumbZones.length - 1; i >= 0; i--) {
+        const cz = crumbZones[i];
+        cz.life -= dt;
+        if (cz.life <= 0) {
+          crumbZones.splice(i, 1);
+          continue;
+        }
+        if (jasmin.dashTimer <= 0 && Math.hypot(jasmin.x - cz.x, jasmin.y - cz.y) < cz.r + jasmin.r * 0.6) {
+          jasmin.slowTimer = Math.max(jasmin.slowTimer, 0.35);
+        }
+      }
+
+      // Update Thrown Pastries
+      for (let i = pastries.length - 1; i >= 0; i--) {
+        const p = pastries[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.rot += dt * 10;
+        p.life -= dt;
+
+        if (p.life <= 0 || isBlockedPoint(p.x, p.y, 4)) {
+          // Leaves a crumb obstacle patch on the campus ground
+          crumbZones.push({ x: p.x, y: p.y, r: 22, life: 5.5 });
+          spawnParticles(p.x, p.y, '#d97706', 8, 85);
+          pastries.splice(i, 1);
+          continue;
+        }
+
+        if (jasmin.dashTimer <= 0 && Math.hypot(p.x - jasmin.x, p.y - jasmin.y) < jasmin.r + 10) {
+          pastries.splice(i, 1);
+          jasmin.slowTimer = 2.0;
+          spawnParticles(jasmin.x, jasmin.y, '#d97706', 10, 110);
+          spawnFloatingText(jasmin.x, jasmin.y - 22, 'GEBÄCK-KRÜMEL!', '#f59e0b');
+        }
+      }
+
+      // Update Pursuing Filips
+      for (let i = filips.length - 1; i >= 0; i--) {
+        const f = filips[i];
+
+        // Despawn Filips left far behind (> 1250px) and recycle them ahead
+        if (Math.hypot(f.x - jasmin.x, f.y - jasmin.y) > 1250) {
+          filips.splice(i, 1);
+          continue;
+        }
+
+        // Knockback momentum
+        if (Math.hypot(f.knockVx, f.knockVy) > 8) {
+          f.x += f.knockVx * dt;
+          f.y += f.knockVy * dt;
+          f.knockVx *= Math.pow(0.035, dt);
+          f.knockVy *= Math.pow(0.035, dt);
+          resolveWorldCollisions(f, f.r);
+          continue;
+        }
+
+        // Slipping on Jasmin's Lab Water Trail
+        if (f.slipTimer > 0) {
+          f.slipTimer -= dt;
+          continue;
+        }
+
+        // Blinded / Stunned
+        if (f.stunTimer > 0) {
+          f.stunTimer -= dt;
+          continue;
+        }
+
+        // Check if Filip steps onto a slippery water puddle
+        for (const wp of waterPuddles) {
+          if (Math.hypot(f.x - wp.x, f.y - wp.y) < f.r + wp.r * 0.75) {
+            f.slipTimer = 1.65;
+            audio.playSlip();
+            gameState.filipsDefended++;
+            spawnParticles(f.x, f.y, '#38bdf8', 10, 110);
+            spawnFloatingText(f.x, f.y - 20, 'AUSGERUTSCHT!', '#38bdf8');
+            addScore(95);
+            break;
+          }
+        }
+        if (f.slipTimer > 0) continue;
+
+        // Koffein-Filip periodic coffee sip -> fast sprint + steam particles
+        if (f.type === 'caffeine') {
+          if (f.caffeineBoost > 0) {
+            f.caffeineBoost -= dt;
+            f.steamTimer -= dt;
+            if (f.steamTimer <= 0) {
+              f.steamTimer = 0.14;
+              particles.push({
+                x: f.x + 10, y: f.y - 6,
+                vx: (Math.random() - 0.5) * 18, vy: -32,
+                size: 3.5, color: 'rgba(255,255,255,0.75)', life: 0.45
+              });
+            }
+          } else {
+            f.caffeineTimer -= dt;
+            if (f.caffeineTimer <= 0) {
+              f.caffeineBoost = 2.6;
+              f.caffeineTimer = 4.4;
+              spawnFloatingText(f.x, f.y - 22, 'KOFFEIN-SPRINT!', '#38bdf8');
+            }
+          }
+        }
+
+        const dx = jasmin.x - f.x;
+        const dy = jasmin.y - f.y;
+        const dist = Math.hypot(dx, dy);
+
+        // Gebäck-Werfer throws pastries ahead of Jasmin
+        if (f.type === 'thrower') {
+          f.throwCooldown -= dt;
+          if (f.throwCooldown <= 0 && dist < 340 && dist > 75) {
+            f.throwCooldown = 2.8 + Math.random() * 1.2;
+            const leadX = jasmin.x + jasmin.facingX * 55;
+            const leadY = jasmin.y + jasmin.facingY * 55;
+            const lx = leadX - f.x;
+            const ly = leadY - f.y;
+            const ldist = Math.max(1, Math.hypot(lx, ly));
+            pastries.push({
+              x: f.x,
+              y: f.y,
+              vx: (lx / ldist) * 265,
+              vy: (ly / ldist) * 265,
+              rot: 0,
+              life: 1.35
+            });
+          }
+        }
+
+        // Pursue Jasmin with smooth building avoidance
+        let spd = f.baseSpeed * (f.caffeineBoost > 0 ? 1.52 : 1.0);
+        if (isInVolleyballSand(f.x, f.y)) {
+          spd *= 0.48; // Deep beach volleyball sand slows Filip dramatically!
+        }
+
+        if (dist > 0) {
+          let dirX = dx / dist;
+          let dirY = dy / dist;
+
+          if (isBlockedPoint(f.x + dirX * 28, f.y + dirY * 28, 14)) {
+            const p1X = -dirY, p1Y = dirX;
+            const p2X = dirY, p2Y = -dirX;
+            const free1 = !isBlockedPoint(f.x + p1X * 32, f.y + p1Y * 32, 14);
+            const free2 = !isBlockedPoint(f.x + p2X * 32, f.y + p2Y * 32, 14);
+            if (free1 && !free2) { dirX = p1X; dirY = p1Y; }
+            else if (free2 && !free1) { dirX = p2X; dirY = p2Y; }
+            else { dirX = p1X; dirY = p1Y; }
+          }
+
+          f.x += dirX * spd * dt;
+          f.y += dirY * spd * dt;
+          f.walkCycle += dt * (spd / 85);
+        }
+
+        resolveWorldCollisions(f, f.r);
+
+        // Check if Filip catches up to grab Lancelot from Jasmin's back!
+        if (dist < jasmin.r + f.r - 2 && jasmin.dashTimer <= 0) {
+          // 1) Automatic Lancelot Fangschlag if 3/3 fruit flies are charged!
+          if (jasmin.mantisFlies >= 3) {
+            performMantisFangschlag();
+            break;
+          }
+
+          // 2) Mensa-Tablett Shield blocks 1 grab!
+          if (jasmin.trayShield) {
+            jasmin.trayShield = false;
+            jasmin.invulnTimer = 1.2;
+            const nx = dist > 0 ? (f.x - jasmin.x) / dist : 1;
+            const ny = dist > 0 ? (f.y - jasmin.y) / dist : 0;
+            f.knockVx = nx * 460;
+            f.knockVy = ny * 460;
+            f.stunTimer = 1.4;
+            audio.playKick();
+            spawnFloatingText(jasmin.x, jasmin.y - 26, 'MENSA-TABLETT BLOCK!', '#38bdf8');
+            continue;
+          }
+
+          // 3) Otherwise lose 1 Lancelot Heart & knock pursuers back briefly
+          if (jasmin.invulnTimer <= 0) {
+            jasmin.hearts -= 1;
+            jasmin.invulnTimer = 1.8;
+            audio.playHurt();
+            triggerShake(9, 0.25);
+            spawnParticles(jasmin.x, jasmin.y, '#ff4757', 16, 170);
+            spawnFloatingText(jasmin.x, jasmin.y - 28, 'FILIP SCHNAPPT NACH LANCELOT!', '#ff4757');
+
+            const nx = dist > 0 ? (f.x - jasmin.x) / dist : 1;
+            const ny = dist > 0 ? (f.y - jasmin.y) / dist : 0;
+            f.knockVx = nx * 420;
+            f.knockVy = ny * 420;
+            f.stunTimer = 1.2;
+
+            if (jasmin.hearts <= 0) {
+              openEndScreen(false);
+              return;
+            }
+          }
+        }
+      }
+
+      // Update Particles & Floating Text
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.life -= dt;
+        if (pt.life <= 0) particles.splice(i, 1);
+      }
+
+      for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        const ft = floatingTexts[i];
+        ft.y += ft.vy * dt;
+        ft.life -= dt;
+        if (ft.life <= 0) floatingTexts.splice(i, 1);
+      }
+
+      updateHud();
+    }
+
+    // --- 10. ARCHITECTURAL CAMPUS MAP RENDERER ---
+    function drawCampusWorld() {
+      // Base lush Martinsried campus lawn
+      ctx.fillStyle = '#9ac288';
+      ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+      // Subtle grass texture tufts
+      ctx.fillStyle = '#89b377';
+      for (let gx = 40; gx < WORLD_W; gx += 64) {
+        for (let gy = 40; gy < WORLD_H; gy += 64) {
+          ctx.fillRect(gx, gy, 5, 3);
+          ctx.fillRect(gx + 24, gy + 28, 4, 3);
+        }
+      }
+
+      // 3. Campusplatz with bright stone paving & white tactile guidance strips
+      ctx.fillStyle = '#e5e9ef';
+      ctx.fillRect(470, 535, 1140, 390);
+      ctx.fillRect(830, 925, 920, 425);
+      ctx.fillRect(1585, 140, 140, 790);
+
+      // Stone tile grid lines on Campusplatz
+      ctx.strokeStyle = '#d1d8e2';
+      ctx.lineWidth = 1;
+      for (let tx = 470; tx <= 1610; tx += 45) {
+        ctx.beginPath();
+        ctx.moveTo(tx, 535); ctx.lineTo(tx, 925);
+        ctx.stroke();
+      }
+      for (let ty = 535; ty <= 925; ty += 45) {
+        ctx.beginPath();
+        ctx.moveTo(470, ty); ctx.lineTo(1610, ty);
+        ctx.stroke();
+      }
+
+      // Realistic white tactile guidance strips ("Taktiles Leitsystem")
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 5;
+      ctx.setLineDash([10, 4]);
+      ctx.beginPath();
+      // Main east-west tactile strip across Campusplatz
+      ctx.moveTo(500, 845);
+      ctx.lineTo(1655, 845);
+      // North-south tactile strip toward BMC & Mensa
+      ctx.moveTo(1655, 220);
+      ctx.lineTo(1655, 1340);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 8. East Parking Area & Bus 266 Haltestelle "LMU Martinsried"
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(2210, 120, 340, 1540);
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(2210, 120, 340, 1540);
+
+      // Parking bay lines
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      for (let py = 180; py <= 580; py += 55) {
+        ctx.beginPath();
+        ctx.moveTo(2295, py); ctx.lineTo(2375, py);
+        ctx.moveTo(2425, py); ctx.lineTo(2505, py);
+        ctx.stroke();
+      }
+      for (let py = 1180; py <= 1560; py += 55) {
+        ctx.beginPath();
+        ctx.moveTo(2295, py); ctx.lineTo(2375, py);
+        ctx.moveTo(2425, py); ctx.lineTo(2505, py);
+        ctx.stroke();
+      }
+
+      // Parked cars
+      for (const car of PARKED_CARS) {
+        ctx.fillStyle = 'rgba(0,0,0,0.22)';
+        ctx.fillRect(car.x + 3, car.y + 3, 56, 30);
+        ctx.fillStyle = car.color;
+        ctx.beginPath();
+        ctx.roundRect(car.x, car.y, 56, 30, 6);
+        ctx.fill();
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(car.x + 12, car.y + 4, 28, 22);
+      }
+
+      // Bus 266 Shelter & Waiting Escape Bus at Haltestelle "LMU Martinsried"
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.45)';
+      ctx.strokeStyle = '#0284c7';
+      ctx.lineWidth = 3;
+      ctx.fillRect(2295, 865, 42, 115);
+      ctx.strokeRect(2295, 865, 42, 115);
+
+      // MVV Bus 266 waiting at the stop!
+      ctx.fillStyle = '#0284c7';
+      ctx.beginPath();
+      ctx.roundRect(2222, 855, 54, 145, 10);
+      ctx.fill();
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(2226, 862, 46, 20);
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '800 11px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('BUS 266', 2249, 876);
+
+      // 6. Diagonal Großhaderner Fußweg with marked red-tinted Bike Lane ("Fahrradspur")
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(310, WORLD_H);
+      ctx.lineTo(445, WORLD_H);
+      ctx.lineTo(WORLD_W, 805);
+      ctx.lineTo(WORLD_W, 695);
+      ctx.closePath();
+      ctx.fillStyle = '#d8dee6';
+      ctx.fill();
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      // Dedicated Bike Lane stripe along Großhaderner Fußweg
+      ctx.beginPath();
+      ctx.moveTo(360, WORLD_H);
+      ctx.lineTo(410, WORLD_H);
+      ctx.lineTo(WORLD_W, 775);
+      ctx.lineTo(WORLD_W, 735);
+      ctx.closePath();
+      ctx.fillStyle = '#fca5a5';
+      ctx.fill();
+
+      ctx.translate(1410, 1280);
+      ctx.rotate(-0.435);
+      ctx.fillStyle = '#1e293b';
+      ctx.font = '800 14px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('GROSSHADERNER FUSSWEG • 🚴 RADSPUR (+TEMPO)', 0, 5);
+      ctx.restore();
+
+      // 4. "Living Campus" Blühwiesen (Wildflower Meadows + Info Boards + Insect Hotels)
+      for (const m of TERRAIN_ZONES.meadows) {
+        ctx.fillStyle = '#7bb661';
+        ctx.beginPath();
+        ctx.roundRect(m.x, m.y, m.w, m.h, 16);
+        ctx.fill();
+        ctx.strokeStyle = '#4d7c0f';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Colorful wildflower blossoms
+        const flowerColors = ['#fde047', '#f472b6', '#ffffff', '#60a5fa', '#fb923c'];
+        for (let fx = m.x + 16; fx < m.x + m.w - 14; fx += 24) {
+          for (let fy = m.y + 18; fy < m.y + m.h - 16; fy += 24) {
+            const col = flowerColors[(fx + fy) % flowerColors.length];
+            ctx.fillStyle = col;
+            ctx.beginPath();
+            ctx.arc(fx + ((fy * 7) % 9), fy + ((fx * 3) % 7), 3.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Wooden info sign & Insect Hotel
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(m.x + 12, m.y + 10, 22, 16);
+        ctx.fillStyle = '#fef3c7';
+        ctx.fillRect(m.x + 14, m.y + 12, 18, 12);
+
+        ctx.fillStyle = '#14532d';
+        ctx.font = '700 11px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(m.title, m.x + m.w / 2, m.y + m.h - 10);
+      }
+
+      // 5. Campus-Biotop / Wasserbecken with Water Lilies & Wooden Pier
+      const pond = TERRAIN_ZONES.pond;
+      ctx.fillStyle = '#0ea5e9';
+      ctx.beginPath();
+      ctx.ellipse(pond.x, pond.y, pond.rx, pond.ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#0369a1';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      // Inner water shimmer
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.ellipse(pond.x - 15, pond.y - 10, pond.rx * 0.72, pond.ry * 0.65, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Water lilies
+      const lilies = [
+        { x: pond.x - 65, y: pond.y - 25 },
+        { x: pond.x - 35, y: pond.y + 35 },
+        { x: pond.x + 30, y: pond.y - 40 }
+      ];
+      for (const l of lilies) {
+        ctx.fillStyle = '#16a34a';
+        ctx.beginPath();
+        ctx.arc(l.x, l.y, 11, 0.2, Math.PI * 1.85);
+        ctx.fill();
+        ctx.fillStyle = '#f472b6';
+        ctx.beginPath();
+        ctx.arc(l.x, l.y, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Wooden pier ("Holzsteg")
+      const pier = TERRAIN_ZONES.pier;
+      ctx.fillStyle = '#92400e';
+      ctx.fillRect(pier.x, pier.y, pier.w, pier.h);
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(pier.x, pier.y, pier.w, pier.h);
+      for (let px = pier.x + 12; px < pier.x + pier.w; px += 14) {
+        ctx.beginPath();
+        ctx.moveTo(px, pier.y); ctx.lineTo(px, pier.y + pier.h);
+        ctx.stroke();
+      }
+
+      // Beachvolleyballfeld (Sand court with net & boundary lines)
+      const vb = TERRAIN_ZONES.volleyball;
+      ctx.fillStyle = '#fde68a';
+      ctx.fillRect(vb.x, vb.y, vb.w, vb.h);
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(vb.x, vb.y, vb.w, vb.h);
+      // Court boundary lines
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(vb.x + 14, vb.y + 14, vb.w - 28, vb.h - 28);
+      // Center volleyball net
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(vb.x + vb.w / 2, vb.y + 8);
+      ctx.lineTo(vb.x + vb.w / 2, vb.y + vb.h - 8);
+      ctx.stroke();
+      ctx.fillStyle = '#92400e';
+      ctx.font = '800 11px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('BEACHVOLLEYBALL (TIEF-SAND)', vb.x + vb.w / 2, vb.y + vb.h + 15);
+
+      // Granite Tables ("Granittische") & Bike Racks
+      for (const gt of TERRAIN_ZONES.graniteTables) {
+        ctx.fillStyle = 'rgba(0,0,0,0.2)';
+        ctx.fillRect(gt.x - 22, gt.y - 10, 48, 24);
+        ctx.fillStyle = '#94a3b8';
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 2;
+        ctx.fillRect(gt.x - 24, gt.y - 12, 48, 24);
+        ctx.strokeRect(gt.x - 24, gt.y - 12, 48, 24);
+      }
+
+      // Campus Buildings (Biozentrum, Greenhouses, BMC, Audimax, StuBistro, Mensa)
+      for (const b of BUILDINGS) {
+        // Building drop shadow
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
+        ctx.fillRect(b.x + 8, b.y + 8, b.w, b.h);
+
+        if (b.style === 'biozentrum') {
+          ctx.fillStyle = '#94a3b8';
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 3;
+          ctx.fillRect(b.x, b.y, b.w, b.h);
+          ctx.strokeRect(b.x, b.y, b.w, b.h);
+          // Glass facade stripes
+          ctx.fillStyle = '#bae6fd';
+          for (let gx = b.x + 18; gx < b.x + b.w - 20; gx += 34) {
+            ctx.fillRect(gx, b.y + 12, 16, b.h - 24);
+          }
+        } else if (b.style === 'greenhouse') {
+          // Glass greenhouse with visible green plants inside
+          ctx.fillStyle = 'rgba(186, 230, 253, 0.78)';
+          ctx.strokeStyle = '#0284c7';
+          ctx.lineWidth = 3;
+          ctx.fillRect(b.x, b.y, b.w, b.h);
+          ctx.strokeRect(b.x, b.y, b.w, b.h);
+          ctx.fillStyle = '#16a34a';
+          for (let py = b.y + 28; py < b.y + b.h - 20; py += 34) {
+            ctx.beginPath();
+            ctx.arc(b.x + 32, py, 10, 0, Math.PI * 2);
+            ctx.arc(b.x + b.w - 32, py, 10, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (b.style === 'audimax') {
+          // Trapezoidal Audimax with skylights
+          ctx.fillStyle = '#64748b';
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(b.x + 48, b.y);
+          ctx.lineTo(b.x + b.w - 48, b.y);
+          ctx.lineTo(b.x + b.w, b.y + b.h - 32);
+          ctx.lineTo(b.x + b.w - 18, b.y + b.h);
+          ctx.lineTo(b.x + 18, b.y + b.h);
+          ctx.lineTo(b.x, b.y + b.h - 32);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Skylight windows
+          ctx.fillStyle = '#e0f2fe';
+          ctx.fillRect(b.x + 68, b.y + 24, b.w - 136, 22);
+        } else if (b.style === 'gastro') {
+          ctx.fillStyle = '#cbd5e1';
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 3;
+          ctx.fillRect(b.x, b.y, b.w, b.h);
+          ctx.strokeRect(b.x, b.y, b.w, b.h);
+          // Warm wooden terrace accent
+          ctx.fillStyle = '#b45309';
+          ctx.fillRect(b.x + 10, b.y + 10, b.w - 20, 14);
+        } else {
+          // BMC Wings
+          ctx.fillStyle = '#7c8794';
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 3;
+          ctx.fillRect(b.x, b.y, b.w, b.h);
+          ctx.strokeRect(b.x, b.y, b.w, b.h);
+        }
+
+        // Green inner courtyards ("begrünte Innenhöfe")
+        if (b.courtyard) {
+          ctx.fillStyle = '#4ade80';
+          ctx.fillRect(b.courtyard.x, b.courtyard.y, b.courtyard.w, b.courtyard.h);
+          ctx.strokeStyle = '#166534';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(b.courtyard.x, b.courtyard.y, b.courtyard.w, b.courtyard.h);
+        }
+
+        // Building Name Plates
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+        const plateW = Math.min(b.w - 16, 210);
+        const plateH = b.sub ? 42 : 28;
+        const plateX = b.x + b.w / 2 - plateW / 2;
+        const plateY = b.y + b.h / 2 - plateH / 2;
+        ctx.beginPath();
+        ctx.roundRect(plateX, plateY, plateW, plateH, 6);
+        ctx.fill();
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '800 13px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(b.label, b.x + b.w / 2, plateY + 18);
+
+        if (b.sub) {
+          ctx.fillStyle = '#93c5fd';
+          ctx.font = '600 10px Inter, sans-serif';
+          ctx.fillText(b.sub, b.x + b.w / 2, plateY + 33);
+        }
+
+        if (b.corner) {
+          ctx.fillStyle = '#ffd32a';
+          ctx.font = '800 18px Inter, sans-serif';
+          ctx.fillText(b.corner, b.x + b.w - 22, b.y + 28);
+        }
+      }
+
+      // Outdoor Terrace Parasols ("Sonnenschirme")
+      for (const ps of TERRAIN_ZONES.parasols) {
+        ctx.fillStyle = 'rgba(0,0,0,0.22)';
+        ctx.beginPath();
+        ctx.arc(ps.x + 4, ps.y + 4, 22, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = ps.color;
+        ctx.beginPath();
+        ctx.arc(ps.x, ps.y, 22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+    }
+
+    function drawTreesAndSkybridges() {
+      // Overhead BMC Glass Bridges (walkable underneath!)
+      for (const sb of SKYBRIDGES) {
+        ctx.fillStyle = 'rgba(186, 230, 253, 0.65)';
+        ctx.strokeStyle = '#0284c7';
+        ctx.lineWidth = 2.5;
+        ctx.fillRect(sb.x, sb.y, sb.w, sb.h);
+        ctx.strokeRect(sb.x, sb.y, sb.w, sb.h);
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '700 10px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(sb.label, sb.x + sb.w / 2, sb.y + sb.h / 2 + 4);
+      }
+
+      // Lush Campus Trees
+      for (const tr of TREES) {
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
+        ctx.beginPath();
+        ctx.arc(tr.x + 6, tr.y + 7, tr.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#2e7d32';
+        ctx.beginPath();
+        ctx.arc(tr.x, tr.y, tr.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#43a047';
+        ctx.beginPath();
+        ctx.arc(tr.x - 6, tr.y - 6, tr.r * 0.68, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function drawCheckpointBeacon() {
+      if (!activeCheckpoint) return;
+      const cp = activeCheckpoint;
+      const pulse = Math.sin(gameState.animClock * 5) * 6;
+
+      // Glowing golden target ring on the campus floor
+      ctx.fillStyle = 'rgba(255, 211, 42, 0.22)';
+      ctx.beginPath();
+      ctx.arc(cp.x, cp.y, cp.r + pulse, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = '#ffd32a';
+      ctx.lineWidth = 4;
+      ctx.setLineDash([10, 6]);
+      ctx.beginPath();
+      ctx.arc(cp.x, cp.y, cp.r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Floating Goal Banner above checkpoint
+      ctx.fillStyle = 'rgba(11, 17, 24, 0.9)';
+      ctx.strokeStyle = '#ffd32a';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(cp.x - 105, cp.y - cp.r - 36, 210, 24, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffd32a';
+      ctx.font = '8px "Press Start 2P", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(`ZIEL: ${cp.title}`, cp.x, cp.y - cp.r - 20);
+    }
+
+    // Dynamic Direction Arrow guiding Jasmin toward the Escape Checkpoint
+    function drawNavigationArrow() {
+      if (!activeCheckpoint) return;
+      const dx = activeCheckpoint.x - jasmin.x;
+      const dy = activeCheckpoint.y - jasmin.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < activeCheckpoint.r + 30) return;
+
+      const ang = Math.atan2(dy, dx);
+      const orbitR = 54;
+      const ax = jasmin.x + Math.cos(ang) * orbitR;
+      const ay = jasmin.y + Math.sin(ang) * orbitR;
+
+      ctx.save();
+      ctx.translate(ax, ay);
+      ctx.rotate(ang);
+
+      ctx.fillStyle = '#ffd32a';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(14, 0);
+      ctx.lineTo(-8, -9);
+      ctx.lineTo(-4, 0);
+      ctx.lineTo(-8, 9);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function render() {
+      ctx.save();
+
+      if (gameState.shakeTimer > 0) {
+        const sx = (Math.random() - 0.5) * gameState.shakeIntensity * 2;
+        const sy = (Math.random() - 0.5) * gameState.shakeIntensity * 2;
+        ctx.translate(sx, sy);
+      }
+
+      // Translate camera into the 2600x1800 Campus World
+      ctx.translate(-camera.x, -camera.y);
+
+      drawCampusWorld();
+      drawCheckpointBeacon();
+
+      // Slippery Water Puddles
+      for (const wp of waterPuddles) {
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.58)';
+        ctx.beginPath();
+        ctx.ellipse(wp.x, wp.y, wp.r, wp.r * 0.72, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#e0f2fe';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+
+      // Crumb Obstacle Zones
+      for (const cz of crumbZones) {
+        ctx.fillStyle = 'rgba(217, 119, 6, 0.35)';
+        ctx.beginPath();
+        ctx.arc(cz.x, cz.y, cz.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#b45309';
+        ctx.fillRect(cz.x - 6, cz.y - 4, 4, 4);
+        ctx.fillRect(cz.x + 4, cz.y + 3, 4, 4);
+        ctx.fillRect(cz.x - 2, cz.y + 6, 3, 3);
+      }
+
+      // Golden Fruit Flies
+      for (const fly of fruitFlies) {
+        const bx = fly.x + Math.cos(fly.phase) * 5;
+        const by = fly.y + Math.sin(fly.phase * 1.5) * 4;
+
+        ctx.fillStyle = 'rgba(255, 211, 42, 0.32)';
+        ctx.beginPath();
+        ctx.arc(bx, by, 11, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(bx - 4, by - 3, 3, 2);
+        ctx.fillRect(bx + 1, by - 3, 3, 2);
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(bx - 2, by - 2, 4, 4);
+      }
+
+      // Campus Power-Ups
+      for (const pu of powerups) {
+        const py = pu.y + Math.sin(pu.bob) * 4;
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.28)';
+        ctx.beginPath();
+        ctx.arc(pu.x, py, 17, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffd32a';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        if (pu.type === 'espresso') {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(pu.x - 5, py - 4, 10, 9);
+          ctx.fillStyle = '#78350f';
+          ctx.fillRect(pu.x - 4, py - 3, 8, 3);
+        } else if (pu.type === 'tray') {
+          ctx.fillStyle = '#e2e8f0';
+          ctx.fillRect(pu.x - 8, py - 5, 16, 10);
+          ctx.strokeStyle = '#334155';
+          ctx.strokeRect(pu.x - 8, py - 5, 16, 10);
+        } else if (pu.type === 'bottle') {
+          ctx.fillStyle = '#e0f2fe';
+          ctx.fillRect(pu.x - 4, py - 3, 8, 10);
+          ctx.fillStyle = '#0284c7';
+          ctx.fillRect(pu.x - 2, py - 7, 4, 4);
+          ctx.fillRect(pu.x + 1, py - 8, 5, 2);
+        }
+      }
+
+      // Dash afterimages
+      for (const img of jasmin.afterimages) {
+        ctx.save();
+        ctx.globalAlpha = img.life * 2.2;
+        drawJasminWithLancelot(ctx, img.x, img.y, 1.18, jasmin);
+        ctx.restore();
+      }
+
+      // Lancelot Fangschlag shockwave ring
+      if (jasmin.mantisStrikeAnim > 0) {
+        const p = 1 - jasmin.mantisStrikeAnim / 0.55;
+        ctx.strokeStyle = `rgba(56, 217, 115, ${1 - p})`;
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(jasmin.x, jasmin.y, 26 + p * 140, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Timberland-Kick shockwave ring
+      if (jasmin.kickTimer > 0) {
+        ctx.strokeStyle = '#ff4757';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(jasmin.x, jasmin.y, 58, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Draw Jasmin + Lancelot on her back
+      drawJasminWithLancelot(ctx, jasmin.x, jasmin.y, 1.2, jasmin);
+      drawNavigationArrow();
+
+      // Draw Pursuing Filips
+      for (const f of filips) {
+        drawFilipSprite(ctx, f.x, f.y, 1.18, f);
+        if (f.type === 'caffeine') {
+          ctx.fillStyle = '#0284c7';
+          ctx.fillRect(f.x - 10, f.y - 25, 20, 4);
+        } else if (f.type === 'thrower') {
+          ctx.fillStyle = '#d97706';
+          ctx.fillRect(f.x - 10, f.y - 25, 20, 4);
+        }
+      }
+
+      // Thrown Pastries
+      for (const p of pastries) {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = '#d97706';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 7, 4.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#fef3c7';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Overhead Skybridges & Tree Canopies
+      drawTreesAndSkybridges();
+
+      // Particles
+      for (const pt of particles) {
+        ctx.fillStyle = pt.color;
+        ctx.fillRect(pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size);
+      }
+
+      // Floating Pixel Popups
+      ctx.font = '9px "Press Start 2P", monospace';
+      ctx.textAlign = 'center';
+      for (const ft of floatingTexts) {
+        ctx.fillStyle = '#0f172a';
+        ctx.fillText(ft.text, ft.x + 1.5, ft.y + 1.5);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+      }
+
+      ctx.restore();
+
+      // Sunglasses Flash screen burst
+      if (gameState.flashScreenAlpha > 0) {
+        ctx.fillStyle = `rgba(254, 249, 195, ${gameState.flashScreenAlpha})`;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+
+      renderMinimap();
+    }
+
+    // --- 11. LIVE MINIMAP RENDERER ---
+    function renderMinimap() {
+      const mw = miniCanvas.width;
+      const mh = miniCanvas.height;
+      const sx = mw / WORLD_W;
+      const sy = mh / WORLD_H;
+
+      miniCtx.fillStyle = '#233829';
+      miniCtx.fillRect(0, 0, mw, mh);
+
+      // Campusplatz
+      miniCtx.fillStyle = '#64748b';
+      miniCtx.fillRect(470 * sx, 535 * sy, 1140 * sx, 390 * sy);
+      miniCtx.fillRect(830 * sx, 925 * sy, 920 * sx, 425 * sy);
+
+      // Buildings
+      miniCtx.fillStyle = '#94a3b8';
+      for (const b of BUILDINGS) {
+        miniCtx.fillRect(b.x * sx, b.y * sy, b.w * sx, b.h * sy);
+      }
+
+      // Pond & Volleyball court
+      miniCtx.fillStyle = '#0ea5e9';
+      miniCtx.beginPath();
+      miniCtx.arc(TERRAIN_ZONES.pond.x * sx, TERRAIN_ZONES.pond.y * sy, 7, 0, Math.PI * 2);
+      miniCtx.fill();
+
+      miniCtx.fillStyle = '#fde68a';
+      miniCtx.fillRect(
+        TERRAIN_ZONES.volleyball.x * sx,
+        TERRAIN_ZONES.volleyball.y * sy,
+        TERRAIN_ZONES.volleyball.w * sx,
+        TERRAIN_ZONES.volleyball.h * sy
+      );
+
+      // Fruit flies on minimap
+      miniCtx.fillStyle = '#ffd32a';
+      for (const fly of fruitFlies) {
+        miniCtx.fillRect(fly.x * sx - 1, fly.y * sy - 1, 2, 2);
+      }
+
+      // Pursuing Filips (pink dots)
+      miniCtx.fillStyle = '#ff85b3';
+      for (const f of filips) {
+        miniCtx.beginPath();
+        miniCtx.arc(f.x * sx, f.y * sy, 2.3, 0, Math.PI * 2);
+        miniCtx.fill();
+      }
+
+      // Active Escape Checkpoint (pulsing gold beacon)
+      if (activeCheckpoint) {
+        miniCtx.fillStyle = '#ffd32a';
+        miniCtx.beginPath();
+        miniCtx.arc(activeCheckpoint.x * sx, activeCheckpoint.y * sy, 4.5 + Math.sin(gameState.animClock * 8), 0, Math.PI * 2);
+        miniCtx.fill();
+      }
+
+      // Jasmin + Lancelot (bright green dot)
+      miniCtx.fillStyle = '#38d973';
+      miniCtx.beginPath();
+      miniCtx.arc(jasmin.x * sx, jasmin.y * sy, 3.6, 0, Math.PI * 2);
+      miniCtx.fill();
+      miniCtx.strokeStyle = '#ffffff';
+      miniCtx.lineWidth = 1;
+      miniCtx.stroke();
+
+      // Camera viewport box
+      miniCtx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+      miniCtx.lineWidth = 1;
+      miniCtx.strokeRect(camera.x * sx, camera.y * sy, camera.viewW * sx, camera.viewH * sy);
+    }
+
+    // --- 12. HUD & UI STATE MANAGEMENT ---
+    function updateHud() {
+      document.getElementById('hud-score').textContent = String(gameState.score).padStart(6, '0');
+      document.getElementById('hud-stage').textContent = gameState.endless
+        ? `∞-${gameState.stage}`
+        : `${gameState.stage}/3`;
+
+      const heartEls = document.querySelectorAll('#hud-hearts .heart');
+      heartEls.forEach((el, idx) => {
+        el.classList.toggle('lost', idx >= jasmin.hearts);
+      });
+
+      document.getElementById('dash-bar').style.width = `${jasmin.dashEnergy}%`;
+
+      const flashPct = ((jasmin.flashMaxCooldown - jasmin.flashCooldown) / jasmin.flashMaxCooldown) * 100;
+      const flashBar = document.getElementById('flash-bar');
+      flashBar.style.width = `${flashPct}%`;
+      flashBar.style.boxShadow = flashPct >= 100 ? '0 0 10px #fde047' : 'none';
+
+      const dots = document.querySelectorAll('#fly-dots .fly-dot');
+      dots.forEach((dot, idx) => {
+        dot.classList.toggle('active', idx < jasmin.mantisFlies);
+      });
+
+      const pillEspresso = document.getElementById('pill-espresso');
+      if (jasmin.espressoTimer > 0) {
+        pillEspresso.style.display = 'flex';
+        document.getElementById('t-espresso').textContent = `${Math.ceil(jasmin.espressoTimer)}s`;
+      } else {
+        pillEspresso.style.display = 'none';
+      }
+
+      document.getElementById('pill-tray').style.display = jasmin.trayShield ? 'flex' : 'none';
+
+      const pillBottle = document.getElementById('pill-bottle');
+      if (jasmin.bottleTimer > 0) {
+        pillBottle.style.display = 'flex';
+        document.getElementById('t-bottle').textContent = `${Math.ceil(jasmin.bottleTimer)}s`;
+      } else {
+        pillBottle.style.display = 'none';
+      }
+    }
+
+    function startNewGame(endless = false) {
+      gameState.mode = 'playing';
+      gameState.endless = endless;
+      gameState.score = 0;
+      gameState.checkpointsReached = 0;
+      gameState.fliesCollected = 0;
+      gameState.filipsDefended = 0;
+      gameState.distScoreAccum = 0;
+
+      // Start Jasmin in front of the LMU Biozentrum (Northwest)
+      jasmin.x = 535;
+      jasmin.y = 635;
+      jasmin.facingX = 0.7;
+      jasmin.facingY = 0.7;
+      jasmin.hearts = 3;
+      jasmin.invulnTimer = 0;
+      jasmin.dashEnergy = 100;
+      jasmin.dashTimer = 0;
+      jasmin.kickTimer = 0;
+      jasmin.kickCooldown = 0;
+      jasmin.flashCooldown = 0;
+      jasmin.mantisFlies = 0;
+      jasmin.mantisStrikeAnim = 0;
+      jasmin.slowTimer = 0;
+      jasmin.espressoTimer = 0;
+      jasmin.trayShield = false;
+      jasmin.bottleTimer = 0;
+      jasmin.afterimages = [];
+
+      filips = [];
+      pastries = [];
+      crumbZones = [];
+      waterPuddles = [];
+      fruitFlies = [];
+      powerups = [];
+      particles = [];
+      floatingTexts = [];
+
+      populateCampusCollectibles();
+      setStageCheckpoint(1);
+      spawnFilipPack(4);
+
+      camera.x = Math.max(0, Math.min(WORLD_W - camera.viewW, jasmin.x - camera.viewW / 2));
+      camera.y = Math.max(0, Math.min(WORLD_H - camera.viewH, jasmin.y - camera.viewH / 2));
+
+      document.getElementById('title-screen').classList.add('hidden');
+      document.getElementById('pause-screen').classList.add('hidden');
+      document.getElementById('end-screen').classList.add('hidden');
+
+      updateHud();
+      audio.startBgm();
+    }
+
+    function continueEndlessMode() {
+      gameState.mode = 'playing';
+      gameState.endless = true;
+      document.getElementById('end-screen').classList.add('hidden');
+      setStageCheckpoint(4);
+      spawnFilipPack(3);
+      audio.startBgm();
+    }
+
+    function openEndScreen(victory) {
+      gameState.mode = victory ? 'victory' : 'gameover';
+      audio.stopBgm();
+      if (victory) audio.playCheckpoint();
+      else audio.playGameOver();
+
+      const endTitle = document.getElementById('end-title');
+      const endSub = document.getElementById('end-subtitle');
+      const endlessBtn = document.getElementById('btn-endless');
+
+      if (victory) {
+        endTitle.textContent = 'FLUCHT GELUNGEN!';
+        endTitle.style.color = '#38d973';
+        endSub.textContent = 'BUS 266 ERREICHT – LANCELOT SITZT SICHER AUF DEINEM RÜCKEN!';
+        endlessBtn.classList.remove('hidden');
+      } else {
+        endTitle.textContent = 'ERWISCHT!';
+        endTitle.style.color = '#ff4757';
+        endSub.textContent = 'FILIP HAT LANCELOT VOM RUCKSACK GESCHNAPPT!';
+        endlessBtn.classList.add('hidden');
+      }
+
+      document.getElementById('stat-score').textContent = String(gameState.score).padStart(6, '0');
+      document.getElementById('stat-highscore').textContent = String(gameState.highscore).padStart(6, '0');
+      document.getElementById('stat-checkpoints').textContent = `${gameState.checkpointsReached} / ${gameState.fliesCollected}`;
+      document.getElementById('stat-defends').textContent = gameState.filipsDefended;
+
+      document.getElementById('end-screen').classList.remove('hidden');
+    }
+
+    function togglePause() {
+      if (gameState.mode === 'playing') {
+        gameState.mode = 'paused';
+        audio.stopBgm();
+        document.getElementById('pause-screen').classList.remove('hidden');
+      } else if (gameState.mode === 'paused') {
+        gameState.mode = 'playing';
+        document.getElementById('pause-screen').classList.add('hidden');
+        audio.startBgm();
+      }
+    }
+
+    // --- 13. INPUT & RESIZE HANDLERS ---
+    window.addEventListener('keydown', (e) => {
+      keys[e.code] = true;
+      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+        e.preventDefault();
+      }
+
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') performDash();
+      if (e.code === 'Space') performKick();
+      if (e.code === 'KeyE') performFlash();
+      if (e.code === 'KeyQ') performMantisFangschlag();
+      if (e.code === 'Escape' || e.code === 'KeyP') togglePause();
+    });
+
+    window.addEventListener('keyup', (e) => {
+      keys[e.code] = false;
+    });
+
+    // Mobile/Tablet Touch Controls
+    document.querySelectorAll('#touch-controls [data-key]').forEach((btn) => {
+      const code = btn.getAttribute('data-key');
+      btn.addEventListener('touchstart', (e) => { e.preventDefault(); keys[code] = true; });
+      btn.addEventListener('touchend', (e) => { e.preventDefault(); keys[code] = false; });
+    });
+
+    document.querySelectorAll('#touch-controls [data-action]').forEach((btn) => {
+      const action = btn.getAttribute('data-action');
+      btn.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        if (action === 'dash') performDash();
+        if (action === 'kick') performKick();
+        if (action === 'flash') performFlash();
+        if (action === 'mantis') performMantisFangschlag();
+      });
+    });
+
+    document.getElementById('btn-start').addEventListener('click', () => startNewGame(false));
+    document.getElementById('btn-replay').addEventListener('click', () => startNewGame(false));
+    document.getElementById('btn-endless').addEventListener('click', () => continueEndlessMode());
+    document.getElementById('btn-resume').addEventListener('click', () => togglePause());
+    document.getElementById('btn-restart-pause').addEventListener('click', () => startNewGame(false));
+    document.getElementById('btn-pause').addEventListener('click', () => togglePause());
+
+    document.getElementById('btn-sound').addEventListener('click', (e) => {
+      const on = audio.toggle();
+      e.currentTarget.textContent = on ? '🔊 TON' : '🔇 STUMM';
+      e.currentTarget.classList.toggle('active', on);
+    });
+
+    document.getElementById('btn-crt').addEventListener('click', (e) => {
+      const crt = document.getElementById('crt-overlay');
+      const enabled = crt.classList.toggle('enabled');
+      e.currentTarget.classList.toggle('active', enabled);
+    });
+
+    function resizeCanvas() {
+      const rect = wrap.getBoundingClientRect();
+      canvas.width = Math.max(320, Math.floor(rect.width));
+      canvas.height = Math.max(240, Math.floor(rect.height));
+      camera.viewW = canvas.width;
+      camera.viewH = canvas.height;
+      render();
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+
+    // --- 14. MAIN ANIMATION LOOP ---
+    function gameLoop(timestamp) {
+      if (!gameState.lastTime) gameState.lastTime = timestamp;
+      const dt = Math.min(0.05, (timestamp - gameState.lastTime) / 1000);
+      gameState.lastTime = timestamp;
+
+      if (gameState.mode === 'playing') {
+        update(dt);
+      }
+      render();
+      requestAnimationFrame(gameLoop);
+    }
+
+    window.onload = function () {
+      document.getElementById('title-highscore').textContent = String(gameState.highscore).padStart(6, '0');
+      renderTitlePortraits();
+      resizeCanvas();
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>
